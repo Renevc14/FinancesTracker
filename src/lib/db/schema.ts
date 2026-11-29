@@ -35,11 +35,24 @@ export const landConcepts = [
   "initial",
   "installment",
   "balloon",
+  "late_fee",
   "tax",
   "notary",
   "other",
 ] as const;
 export type LandConcept = (typeof landConcepts)[number];
+
+/** Payments that reduce remaining contract principal. Late fees do not. */
+export const landPrincipalConcepts = [
+  "reservation",
+  "initial",
+  "installment",
+  "balloon",
+] as const;
+
+export function isLandPrincipalConcept(concept: string): boolean {
+  return (landPrincipalConcepts as readonly string[]).includes(concept);
+}
 
 export const landStatuses = [
   "reserved",

@@ -31,12 +31,16 @@ export type PagareLotTerms = {
   surfaceM2: number;
   priceLocalBob: number;
   installmentUsd: number;
+  installmentBob: number;
   pagareTotalUsd: number;
 };
 
+/** Autofast charges 1 Bs per calendar day after the 18th. */
+export const LATE_FEE_BOB_PER_DAY = 1;
+
 /**
  * Signed pagarés 50001220 (lot 15) and 50001221 (lot 16).
- * 36 equal USD notes = 40% of the AutoFast 5/40/55 plan; balloon is the 55%.
+ * 36 equal USD notes = 40% of the AutoFast 5/40/55 plan; billed cuotas are Bs.
  */
 export const PAGARE_LOTS: Record<PagareLotTicker, PagareLotTerms> = {
   "M-176-15": {
@@ -46,6 +50,7 @@ export const PAGARE_LOTS: Record<PagareLotTicker, PagareLotTerms> = {
     surfaceM2: 238.02,
     priceLocalBob: 314186.4,
     installmentUsd: 253.89,
+    installmentBob: 2793.79,
     pagareTotalUsd: 9140.04,
   },
   "M-176-16": {
@@ -55,6 +60,7 @@ export const PAGARE_LOTS: Record<PagareLotTicker, PagareLotTerms> = {
     surfaceM2: 237.95,
     priceLocalBob: 314094,
     installmentUsd: 253.82,
+    installmentBob: 2792.02,
     pagareTotalUsd: 9137.52,
   },
 };
@@ -72,7 +78,7 @@ export function buildPagarePlan(lot: PagareLotTerms): LandPaymentPlan {
   return {
     code: `PAGARE-${lot.pagareNumber}-36-5-40-55`,
     pagareNumber: lot.pagareNumber,
-    amountCurrency: "USD",
+    amountCurrency: "BOB",
     interestAnnualPct: 0,
     lateInterestAnnualPct: 0.1,
     assignee: AUTOFAST_ASSIGNEE,
@@ -81,7 +87,7 @@ export function buildPagarePlan(lot: PagareLotTerms): LandPaymentPlan {
     initialDate: PAGARE_DATES.initialDate,
     initialAmount: roundMoney(totalPriceUsd * PAGARE_SPLIT.initialPct),
     installmentsCount: PAGARE_SPLIT.installmentsCount,
-    installmentAmountLocal: lot.installmentUsd,
+    installmentAmountLocal: lot.installmentBob,
     installmentFrequency: "monthly",
     firstInstallmentDate: PAGARE_DATES.firstInstallmentDate,
     balloonPct: PAGARE_SPLIT.balloonPct,
@@ -96,16 +102,22 @@ export function pagareContractClauses(
   extra: Record<string, string> = {},
 ): Record<string, string> {
   return {
-    pagare: `Nº ${lot.pagareNumber} · 36 × USD ${lot.installmentUsd.toFixed(2)} due the 18th · total USD ${lot.pagareTotalUsd.toFixed(2)}`,
+    ...extra,
+    pagare: `Nº ${lot.pagareNumber} · 36 × Bs ${lot.installmentBob.toFixed(2)} due the 18th · pagaré USD ${lot.installmentUsd.toFixed(2)} × 36 = ${lot.pagareTotalUsd.toFixed(2)}`,
     acreedor: `${KORBAN_SELLER} · NIT ${KORBAN_NIT}`,
     endoso: `Endorsed with liability to ${AUTOFAST_ASSIGNEE} on 23 Sep 2026`,
-    interes: "0% annual; late interest 10% a year on the outstanding balance",
+    interes: "0% annual on the pagaré",
+    mora: `Late fee ${LATE_FEE_BOB_PER_DAY} Bs per day after the 18th. Record as Late fee — do not mix into the installment amount.`,
     aceleracion:
       "Missing any installment makes the whole pagaré due immediately",
-    ...extra,
   };
 }
 
 export function planCurrency(plan: LandPaymentPlan, fallback = "BOB"): string {
   return plan.amountCurrency ?? fallback;
+}
+
+export function lateFeeBob(daysLate: number): number {
+  if (!Number.isFinite(daysLate) || daysLate <= 0) return 0;
+  return roundMoney(Math.trunc(daysLate) * LATE_FEE_BOB_PER_DAY);
 }

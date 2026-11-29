@@ -25,7 +25,8 @@ export function buildSchedule(
   today = new Date().toISOString().slice(0, 10),
 ): ScheduleItem[] {
   const items: ScheduleItem[] = [];
-  const currency = planCurrency(plan);
+  const installmentCurrency = planCurrency(plan);
+  const usdItems = "USD";
   const paidInstallments = new Set(
     payments
       .filter((p) => p.concept === "installment" && p.installmentNumber != null)
@@ -48,7 +49,7 @@ export function buildSchedule(
       concept: "initial",
       dueDate: plan.initialDate,
       amountLocal: hasInitial ? paidInitial : scheduledInitial,
-      currency,
+      currency: usdItems,
       status: hasInitial
         ? "paid"
         : plan.initialDate < today
@@ -72,7 +73,7 @@ export function buildSchedule(
         concept: "installment",
         dueDate,
         amountLocal: plan.installmentAmountLocal,
-        currency,
+        currency: installmentCurrency,
         installmentNumber: i,
         status: paid
           ? "paid"
@@ -98,7 +99,7 @@ export function buildSchedule(
       concept: "balloon",
       dueDate: balloonDate,
       amountLocal: plan.balloonAmountLocal,
-      currency,
+      currency: usdItems,
       status: hasBalloon
         ? "paid"
         : balloonDate < today

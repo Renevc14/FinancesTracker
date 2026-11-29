@@ -13,6 +13,7 @@ import {
   walletSnapshots,
   type AssetClass,
   type DisplayCurrency,
+  isLandPrincipalConcept,
 } from "@/lib/db/schema";
 import { ensureBerchattiPagareTerms } from "@/lib/land/ensure-pagare";
 import { planCurrency } from "@/lib/land/pagare-terms";
@@ -214,7 +215,9 @@ export async function getPortfolioDashboard(): Promise<DashboardKpis> {
     .from(landPayments)
     .where(isNull(landPayments.deletedAt));
 
-  const landPaidUsd = payments.reduce((s, p) => s + p.amountUsd, 0);
+  const landPaidUsd = payments
+    .filter((p) => isLandPrincipalConcept(p.concept))
+    .reduce((s, p) => s + p.amountUsd, 0);
 
   const bobPerUsd = await getLatestFx("USD", "BOB");
   const landCommittedUsdConverted = contracts.reduce(
@@ -235,13 +238,16 @@ export async function getPortfolioDashboard(): Promise<DashboardKpis> {
   for (const asset of landAssets) {
     const lotPays = payments.filter((p) => p.landAssetId === asset.id);
     const investedUsd = lotPays.reduce((s, p) => s + p.amountUsd, 0);
+    const principalUsd = lotPays
+      .filter((p) => isLandPrincipalConcept(p.concept))
+      .reduce((s, p) => s + p.amountUsd, 0);
     const contract = contracts.find((c) => c.landAssetId === asset.id);
     const latestPrice = await db.query.priceSnapshots.findFirst({
       where: eq(priceSnapshots.assetId, asset.id),
       orderBy: [desc(priceSnapshots.date)],
     });
     const remainingUsd = contract
-      ? Math.max(0, contractPriceUsd(contract, bobPerUsd) - investedUsd)
+      ? Math.max(0, contractPriceUsd(contract, bobPerUsd) - principalUsd)
       : 0;
     const equityUsd = landEquityUsd({
       paidUsd: investedUsd,

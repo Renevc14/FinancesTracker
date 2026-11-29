@@ -186,8 +186,8 @@ export default async function LandDetailPage({
           lands={[lot.asset]}
           defaultLandId={lot.asset.id}
           defaultFx={String(fx)}
-          defaultAmount={String(lot.contract.paymentPlan.installmentAmountLocal)}
-          defaultCurrency={lot.contract.paymentPlan.amountCurrency ?? "USD"}
+          defaultAmount={lot.contract.paymentPlan.installmentAmountLocal.toFixed(2)}
+          defaultCurrency={lot.contract.paymentPlan.amountCurrency ?? "BOB"}
         />
       </div>
       <ul className="ios-group">

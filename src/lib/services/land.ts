@@ -7,6 +7,7 @@ import {
   priceSnapshots,
   type LandContract,
   type LandPayment,
+  isLandPrincipalConcept,
 } from "@/lib/db/schema";
 import { ensureBerchattiPagareTerms } from "@/lib/land/ensure-pagare";
 import type {
@@ -69,11 +70,12 @@ export async function listLandLots(): Promise<LandLotDetail[]> {
       )
       .orderBy(desc(landPayments.date));
 
-    const paidLocal = payments.reduce(
+    const principal = payments.filter((p) => isLandPrincipalConcept(p.concept));
+    const paidLocal = principal.reduce(
       (s, p) => s + p.amountLocal + (p.discountLocal ?? 0),
       0,
     );
-    const paidUsd = payments.reduce((s, p) => s + p.amountUsd, 0);
+    const paidUsd = principal.reduce((s, p) => s + p.amountUsd, 0);
     const bobPerUsd = latestBobPerUsd || (payments[0]?.fxRate ?? 12);
     const priceUsd = contractPriceUsd(contract, bobPerUsd);
     const remainingUsd = Math.max(0, priceUsd - paidUsd);
@@ -193,7 +195,9 @@ export async function updateLandPayment(
   const discountLocal = values.discountLocal ?? 0;
   const amountUsd = paymentToUsd(values);
   const installmentNumber =
-    values.concept === "installment" ? (values.installmentNumber ?? null) : null;
+    values.concept === "installment" || values.concept === "late_fee"
+      ? (values.installmentNumber ?? null)
+      : null;
 
   const [row] = await db
     .update(landPayments)

@@ -34,11 +34,11 @@ export default async function NewLandPaymentPage({
           defaultFx={String(fx)}
           defaultAmount={
             selected
-              ? String(selected.contract.paymentPlan.installmentAmountLocal)
+              ? selected.contract.paymentPlan.installmentAmountLocal.toFixed(2)
               : undefined
           }
           defaultCurrency={
-            selected?.contract.paymentPlan.amountCurrency ?? "USD"
+            selected?.contract.paymentPlan.amountCurrency ?? "BOB"
           }
         />
       </div>

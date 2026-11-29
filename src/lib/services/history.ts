@@ -9,6 +9,7 @@ import {
   landPayments,
   priceSnapshots,
   transactions,
+  isLandPrincipalConcept,
 } from "@/lib/db/schema";
 import { PORTFOLIO_START_DATE } from "@/lib/exchanges/binance";
 import { getLatestFxRate } from "@/lib/services/fx";
@@ -284,10 +285,13 @@ export async function getPortfolioHistory(current: {
         (p) => p.landAssetId === contract.landAssetId,
       );
       const paidUsd = lotPays.reduce((s, p) => s + p.amountUsd, 0);
+      const principalUsd = lotPays
+        .filter((p) => isLandPrincipalConcept(p.concept))
+        .reduce((s, p) => s + p.amountUsd, 0);
       landPaid += paidUsd;
       const remainingUsd = Math.max(
         0,
-        contractPriceUsd(contract, bobPerUsd) - paidUsd,
+        contractPriceUsd(contract, bobPerUsd) - principalUsd,
       );
       const listed = priceOnOrBefore(
         priceMap.get(contract.landAssetId) ?? [],

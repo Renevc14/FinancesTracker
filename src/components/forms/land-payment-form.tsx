@@ -10,6 +10,7 @@ import {
 } from "@/lib/actions";
 import type { Asset, LandConcept, LandPayment } from "@/lib/db/schema";
 import { landConcepts } from "@/lib/db/schema";
+import { LATE_FEE_BOB_PER_DAY, lateFeeBob } from "@/lib/land/pagare-terms";
 import { formatMoney, localISODate } from "@/lib/utils";
 
 const CONCEPT_LABELS: Record<string, string> = {
@@ -17,6 +18,7 @@ const CONCEPT_LABELS: Record<string, string> = {
   initial: "Down payment",
   installment: "Installment",
   balloon: "Balloon",
+  late_fee: "Late fee",
   tax: "IT",
   notary: "Notary",
   other: "Other",
@@ -27,7 +29,7 @@ export function LandPaymentForm({
   defaultLandId,
   defaultFx = "12.3",
   defaultAmount,
-  defaultCurrency = "USD",
+  defaultCurrency = "BOB",
   payment,
 }: {
   lands: Asset[];
@@ -62,6 +64,7 @@ export function LandPaymentForm({
     payment?.receiptName ?? null,
   );
   const [date, setDate] = useState(payment?.date ?? localISODate);
+  const [lateDays, setLateDays] = useState("");
 
   const amountLocal = Number(amount) || 0;
   const discountLocal = withDiscount ? Number(discount) || 0 : 0;
@@ -73,6 +76,10 @@ export function LandPaymentForm({
         ? amountLocal / fxRate
         : 0;
   const credited = amountLocal + discountLocal;
+  const daysLate = Number(lateDays) || 0;
+  const lateFeeLocal = lateFeeBob(daysLate);
+  const lateFeeUsd =
+    lateFeeLocal > 0 && fxRate > 0 ? lateFeeLocal / fxRate : 0;
 
   return (
     <form
@@ -99,6 +106,7 @@ export function LandPaymentForm({
             setFileName(null);
             setConcept("installment");
             setDate(localISODate());
+            setLateDays("");
           }
           setError(null);
           router.push(`/land/${landAssetId}?tab=payments`);
@@ -161,7 +169,7 @@ export function LandPaymentForm({
         </div>
       </div>
 
-      {concept === "installment" && (
+      {(concept === "installment" || concept === "late_fee") && (
         <div className="space-y-2">
           <Label htmlFor="installmentNumber">#</Label>
           <Input
@@ -169,9 +177,29 @@ export function LandPaymentForm({
             name="installmentNumber"
             type="number"
             min={1}
-            required
+            required={concept === "installment"}
             defaultValue={payment?.installmentNumber ?? ""}
           />
+        </div>
+      )}
+
+      {concept === "installment" && !payment && (
+        <div className="space-y-2">
+          <Label htmlFor="lateDays">Days late</Label>
+          <Input
+            id="lateDays"
+            name="lateDays"
+            type="number"
+            min={0}
+            step={1}
+            value={lateDays}
+            onChange={(e) => setLateDays(e.target.value)}
+            placeholder="0"
+          />
+          <p className="text-[13px] text-[var(--muted)]">
+            Mora is {LATE_FEE_BOB_PER_DAY} Bs per day. Saved as a separate Late
+            fee, not mixed into the installment.
+          </p>
         </div>
       )}
 
@@ -196,8 +224,8 @@ export function LandPaymentForm({
             value={currency}
             onChange={(e) => setCurrency(e.target.value)}
           >
-            <option value="USD">USD</option>
             <option value="BOB">BOB</option>
+            <option value="USD">USD</option>
           </Select>
         </div>
       </div>
@@ -251,9 +279,14 @@ export function LandPaymentForm({
         <p>
           Cash out:{" "}
           <span className="money font-semibold">
-            {formatMoney(amountUsd, "USD")}
+            {formatMoney(amountUsd + lateFeeUsd, "USD")}
           </span>
         </p>
+        {lateFeeLocal > 0 && (
+          <p className="mt-1 text-[13px] text-[var(--muted)]">
+            Includes mora {formatMoney(lateFeeLocal, "BOB")} ({daysLate}d)
+          </p>
+        )}
         {discountLocal > 0 && (
           <p className="mt-1 text-[13px] text-[var(--muted)]">
             Lot credit: {formatMoney(credited, currency)}
