@@ -7,21 +7,26 @@ import {
   priceSnapshots,
   type LandContract,
   type LandPayment,
-  type LandPaymentPlan,
 } from "@/lib/db/schema";
+import { ensureBerchattiPagareTerms } from "@/lib/land/ensure-pagare";
 import type {
   LandPaymentFormValues,
   LandPaymentUpdateValues,
 } from "@/lib/validators";
 import { saveReceiptFile, assertReceiptFile } from "@/lib/receipts";
 import { getLatestFxRate } from "@/lib/services/fx";
+import { buildSchedule, type ScheduleItem } from "@/lib/land/schedule";
 import {
   contractPricePerM2Local,
+  contractPriceUsd,
   currentPricePerM2Local,
   landEquityUsd,
+  paymentToUsd,
 } from "@/lib/services/land-value";
 import { upsertPriceSnapshot } from "@/lib/services/snapshot";
 import { localISODate } from "@/lib/utils";
+
+export { buildSchedule, type ScheduleItem };
 
 export type LandLotDetail = {
   asset: typeof assets.$inferSelect;
@@ -38,113 +43,8 @@ export type LandLotDetail = {
   schedule: ScheduleItem[];
 };
 
-export type ScheduleItem = {
-  label: string;
-  concept: string;
-  dueDate: string;
-  amountLocal: number;
-  status: "paid" | "due" | "upcoming" | "overdue";
-  installmentNumber?: number;
-};
-
-function addMonths(isoDate: string, months: number): string {
-  const d = new Date(isoDate + "T12:00:00");
-  d.setMonth(d.getMonth() + months);
-  return d.toISOString().slice(0, 10);
-}
-
-export function buildSchedule(
-  plan: LandPaymentPlan,
-  payments: LandPayment[],
-  today = new Date().toISOString().slice(0, 10),
-): ScheduleItem[] {
-  const items: ScheduleItem[] = [];
-  const paidInstallments = new Set(
-    payments
-      .filter((p) => p.concept === "installment" && p.installmentNumber != null)
-      .map((p) => p.installmentNumber as number),
-  );
-  const hasInitial = payments.some((p) => p.concept === "initial");
-  const hasReservation = payments.some((p) => p.concept === "reservation");
-  const hasBalloon = payments.some((p) => p.concept === "balloon");
-
-  if (plan.initialDate) {
-    items.push({
-      label: "Down payment",
-      concept: "initial",
-      dueDate: plan.initialDate,
-      amountLocal:
-        plan.installmentAmountLocal * 0 /* placeholder overwritten */,
-      status: hasInitial
-        ? "paid"
-        : plan.initialDate < today
-          ? "overdue"
-          : plan.initialDate === today
-            ? "due"
-            : "upcoming",
-    });
-    // amount from payments or estimate via pct later — keep installment amount as hint
-    items[items.length - 1].amountLocal = payments
-      .filter((p) => p.concept === "initial")
-      .reduce((s, p) => s + p.amountLocal, 0);
-  }
-
-  if (hasReservation || plan.initialDate) {
-    // reservation tracked separately when present in payments
-  }
-
-  const first =
-    plan.firstInstallmentDate ??
-    (plan.initialDate ? addMonths(plan.initialDate, 1) : undefined);
-
-  if (first) {
-    for (let i = 1; i <= plan.installmentsCount; i++) {
-      const dueDate = addMonths(first, i - 1);
-      const paid = paidInstallments.has(i);
-      items.push({
-        label: `Installment ${i}`,
-        concept: "installment",
-        dueDate,
-        amountLocal: plan.installmentAmountLocal,
-        installmentNumber: i,
-        status: paid
-          ? "paid"
-          : dueDate < today
-            ? "overdue"
-            : dueDate === today
-              ? "due"
-              : "upcoming",
-      });
-    }
-  }
-
-  if (plan.balloonDate || plan.balloonMonthOffset) {
-    const balloonDate =
-      plan.balloonDate ??
-      (first && plan.balloonMonthOffset
-        ? addMonths(first, plan.balloonMonthOffset - 1)
-        : first
-          ? addMonths(first, plan.installmentsCount)
-          : today);
-    items.push({
-      label: "Balloon",
-      concept: "balloon",
-      dueDate: balloonDate,
-      amountLocal: plan.balloonAmountLocal,
-      status: hasBalloon
-        ? "paid"
-        : balloonDate < today
-          ? "overdue"
-          : balloonDate === today
-            ? "due"
-            : "upcoming",
-    });
-  }
-
-  return items;
-}
-
 export async function listLandLots(): Promise<LandLotDetail[]> {
+  await ensureBerchattiPagareTerms();
   const contracts = await db
     .select()
     .from(landContracts)
@@ -174,11 +74,14 @@ export async function listLandLots(): Promise<LandLotDetail[]> {
       0,
     );
     const paidUsd = payments.reduce((s, p) => s + p.amountUsd, 0);
-    const remainingLocal = Math.max(0, contract.priceLocal - paidLocal);
     const bobPerUsd = latestBobPerUsd || (payments[0]?.fxRate ?? 12);
-    const remainingUsd = remainingLocal / bobPerUsd;
-    const paidPct =
-      contract.priceLocal > 0 ? (paidLocal / contract.priceLocal) * 100 : 0;
+    const priceUsd = contractPriceUsd(contract, bobPerUsd);
+    const remainingUsd = Math.max(0, priceUsd - paidUsd);
+    const remainingLocal =
+      contract.paymentPlan.totalPriceUsd != null
+        ? remainingUsd * bobPerUsd
+        : Math.max(0, contract.priceLocal - paidLocal);
+    const paidPct = priceUsd > 0 ? (paidUsd / priceUsd) * 100 : 0;
     const latestPrice = await db.query.priceSnapshots.findFirst({
       where: eq(priceSnapshots.assetId, asset.id),
       orderBy: [desc(priceSnapshots.date)],
@@ -222,7 +125,7 @@ export async function createLandPayment(
   receipt?: File | null,
 ): Promise<LandPayment> {
   const discountLocal = values.discountLocal ?? 0;
-  const amountUsd = values.amountLocal / values.fxRate;
+  const amountUsd = paymentToUsd(values);
   const [row] = await db
     .insert(landPayments)
     .values({
@@ -288,7 +191,7 @@ export async function updateLandPayment(
   }
 
   const discountLocal = values.discountLocal ?? 0;
-  const amountUsd = values.amountLocal / values.fxRate;
+  const amountUsd = paymentToUsd(values);
   const installmentNumber =
     values.concept === "installment" ? (values.installmentNumber ?? null) : null;
 
@@ -361,7 +264,8 @@ export async function cleanupExtraDownPayments(): Promise<{
       continue;
     }
     const target =
-      lot.contract.priceLocal * (lot.contract.paymentPlan.initialPct || 0.05);
+      (lot.contract.paymentPlan.totalPriceUsd ?? lot.contract.priceLocal) *
+      (lot.contract.paymentPlan.initialPct || 0.05);
     const keep = [...initials].sort((a, b) => {
       const da = Math.abs(a.amountLocal - target);
       const db = Math.abs(b.amountLocal - target);

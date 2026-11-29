@@ -14,6 +14,7 @@
     "db:seed": "tsx --env-file=.env.local scripts/seed.ts",
     "db:ensure": "tsx --env-file=.env.local scripts/ensure-fase2.ts",
     "db:copy-to-turso": "tsx scripts/copy-local-db-to-turso.ts",
+    "db:apply-pagares": "tsx --env-file=.env.local scripts/apply-pagare-terms.ts",
     "docker:up": "docker compose up --build",
     "docker:down": "docker compose down"
   },

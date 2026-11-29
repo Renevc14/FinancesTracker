@@ -9,6 +9,7 @@ versioning follows [Semantic Versioning](https://semver.org/) where practical.
 
 ### Added
 
+- Lot contracts match signed pagarés 50001220 / 50001221 (Korban → Autofast, USD notes due the 18th)
 - Salary changes apply from a chosen month; earlier uninvoiced months keep the previous rate
 - USDC/USDT wallet balances counted in NAV (Spot + Earn + Funding + collateral)
 - Docs for changing computers (`docs/NEW_MACHINE.md`) and a complete agent handoff (no chat history)

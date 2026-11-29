@@ -14,6 +14,7 @@ export default async function NewLandPaymentPage({
   const lots = await listLandLots();
   const lands = lots.map((l) => l.asset);
   const fx = (await getLatestFxRate("USD", "BOB")) ?? 12.3;
+  const selected = lots.find((l) => l.asset.id === lote) ?? lots[0];
 
   return (
     <div className="space-y-6">
@@ -31,6 +32,14 @@ export default async function NewLandPaymentPage({
           lands={lands}
           defaultLandId={lote}
           defaultFx={String(fx)}
+          defaultAmount={
+            selected
+              ? String(selected.contract.paymentPlan.installmentAmountLocal)
+              : undefined
+          }
+          defaultCurrency={
+            selected?.contract.paymentPlan.amountCurrency ?? "USD"
+          }
         />
       </div>
     </div>

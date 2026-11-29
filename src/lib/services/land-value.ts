@@ -1,8 +1,35 @@
+import type { LandPaymentPlan } from "@/lib/db/schema";
+
 export function contractPricePerM2Local(input: {
   priceLocal: number;
   surfaceM2: number;
 }): number {
   return input.surfaceM2 > 0 ? input.priceLocal / input.surfaceM2 : 0;
+}
+
+/** USD contract price: pagaré 5/40/55 total when stored, else BOB ÷ FX. */
+export function contractPriceUsd(
+  input: {
+    priceLocal: number;
+    priceCurrency: string;
+    paymentPlan: LandPaymentPlan;
+  },
+  bobPerUsd: number,
+): number {
+  if (input.paymentPlan.totalPriceUsd != null) {
+    return input.paymentPlan.totalPriceUsd;
+  }
+  if (input.priceCurrency === "USD") return input.priceLocal;
+  return bobPerUsd > 0 ? input.priceLocal / bobPerUsd : 0;
+}
+
+export function paymentToUsd(input: {
+  amountLocal: number;
+  localCurrency: string;
+  fxRate: number;
+}): number {
+  if (input.localCurrency.toUpperCase() === "USD") return input.amountLocal;
+  return input.fxRate > 0 ? input.amountLocal / input.fxRate : 0;
 }
 
 export function currentPricePerM2Local(
