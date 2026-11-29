@@ -46,7 +46,7 @@ Single-user wealth tracker. One authenticated owner. No multi-tenancy, billing, 
 
 - **Assets** — catalog (crypto, stock, stable, etc.)
 - **Transactions** — buys/sells/transfers with optional import provenance
-- **Land contracts + payments** — installment lots (Berchatti); current Bs/m² stored on the contract and as a price snapshot (USD/m²)
+- **Land contracts + payments** — Berchatti M-176-15/16; USD pagarés (Korban → Autofast) for the 40% installment slice; frozen Bs price + current Bs/m² for mark-to-market
 - **FX rates** — currency conversion history
 - **Price snapshots** — asset prices at a point in time
 - **Monthly snapshots** — frozen portfolio valuation (UI under Ajustes → Fotos)

@@ -12,7 +12,7 @@ import {
 } from "@/lib/db/schema";
 import { PORTFOLIO_START_DATE } from "@/lib/exchanges/binance";
 import { getLatestFxRate } from "@/lib/services/fx";
-import { landEquityUsd } from "@/lib/services/land-value";
+import { contractPriceUsd, landEquityUsd } from "@/lib/services/land-value";
 import { upsertPriceSnapshot } from "@/lib/services/snapshot";
 import { localISODate } from "@/lib/utils";
 
@@ -284,13 +284,11 @@ export async function getPortfolioHistory(current: {
         (p) => p.landAssetId === contract.landAssetId,
       );
       const paidUsd = lotPays.reduce((s, p) => s + p.amountUsd, 0);
-      const paidLocal = lotPays.reduce(
-        (s, p) => s + p.amountLocal + (p.discountLocal ?? 0),
-        0,
-      );
       landPaid += paidUsd;
-      const remainingUsd =
-        Math.max(0, contract.priceLocal - paidLocal) / (bobPerUsd || 1);
+      const remainingUsd = Math.max(
+        0,
+        contractPriceUsd(contract, bobPerUsd) - paidUsd,
+      );
       const listed = priceOnOrBefore(
         priceMap.get(contract.landAssetId) ?? [],
         day,

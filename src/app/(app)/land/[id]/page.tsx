@@ -50,21 +50,24 @@ export default async function LandDetailPage({
         <div className="grid grid-cols-2">
           <Stat
             label="Contract"
-            value={formatMoney(lot.contract.priceLocal, "BOB")}
+            value={formatMoney(
+              lot.contract.paymentPlan.totalPriceUsd ?? lot.remainingUsd + lot.paidUsd,
+              "USD",
+            )}
           />
           <Stat
             label="Paid"
-            value={formatMoney(lot.paidLocal, "BOB")}
+            value={formatMoney(lot.paidUsd, "USD")}
             border
           />
           <Stat
-            label="Paid USD"
-            value={formatMoney(lot.paidUsd, "USD")}
+            label="Frozen Bs"
+            value={formatMoney(lot.contract.priceLocal, "BOB")}
             top
           />
           <Stat
             label="Balance"
-            value={formatMoney(lot.remainingLocal, "BOB")}
+            value={formatMoney(lot.remainingUsd, "USD")}
             border
             top
           />
@@ -133,8 +136,23 @@ export default async function LandDetailPage({
         <Item label="Area" value={`${lot.contract.surfaceM2} m²`} />
         <Item label="Signed" value={formatDate(lot.contract.signingDate)} />
         <Item
+          label="Pagaré"
+          value={lot.contract.paymentPlan.pagareNumber ?? "—"}
+        />
+        <Item
+          label="Assignee"
+          value={lot.contract.paymentPlan.assignee ?? "—"}
+        />
+        <Item
           label="Plan"
           value={lot.contract.paymentPlan.code ?? "installments + balloon"}
+        />
+        <Item
+          label="Installment"
+          value={`${formatMoney(
+            lot.contract.paymentPlan.installmentAmountLocal,
+            lot.contract.paymentPlan.amountCurrency ?? lot.contract.priceCurrency,
+          )} · due the 18th`}
         />
       </dl>
       {lot.contract.contractClauses &&
@@ -168,6 +186,8 @@ export default async function LandDetailPage({
           lands={[lot.asset]}
           defaultLandId={lot.asset.id}
           defaultFx={String(fx)}
+          defaultAmount={String(lot.contract.paymentPlan.installmentAmountLocal)}
+          defaultCurrency={lot.contract.paymentPlan.amountCurrency ?? "USD"}
         />
       </div>
       <ul className="ios-group">
@@ -204,7 +224,7 @@ export default async function LandDetailPage({
             </div>
             <div className="text-right">
               <p className="money text-[17px] font-semibold">
-                {formatMoney(item.amountLocal, "BOB")}
+                {formatMoney(item.amountLocal, item.currency)}
               </p>
               <StatusPill status={item.status} />
             </div>

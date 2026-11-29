@@ -26,11 +26,15 @@ export function LandPaymentForm({
   lands,
   defaultLandId,
   defaultFx = "12.3",
+  defaultAmount,
+  defaultCurrency = "USD",
   payment,
 }: {
   lands: Asset[];
   defaultLandId?: string;
   defaultFx?: string;
+  defaultAmount?: string;
+  defaultCurrency?: string;
   payment?: LandPayment;
 }) {
   const router = useRouter();
@@ -40,7 +44,10 @@ export function LandPaymentForm({
     payment?.concept ?? "installment",
   );
   const [amount, setAmount] = useState(
-    payment ? String(payment.amountLocal) : "",
+    payment ? String(payment.amountLocal) : (defaultAmount ?? ""),
+  );
+  const [currency, setCurrency] = useState(
+    payment?.localCurrency ?? defaultCurrency,
   );
   const [fx, setFx] = useState(
     payment ? String(payment.fxRate) : defaultFx,
@@ -59,9 +66,13 @@ export function LandPaymentForm({
   const amountLocal = Number(amount) || 0;
   const discountLocal = withDiscount ? Number(discount) || 0 : 0;
   const fxRate = Number(fx) || 1;
-  const amountUsd = fxRate > 0 ? amountLocal / fxRate : 0;
+  const amountUsd =
+    currency.toUpperCase() === "USD"
+      ? amountLocal
+      : fxRate > 0
+        ? amountLocal / fxRate
+        : 0;
   const credited = amountLocal + discountLocal;
-  const currency = "BOB";
 
   return (
     <form
@@ -182,10 +193,11 @@ export function LandPaymentForm({
           <Select
             id="localCurrency"
             name="localCurrency"
-            defaultValue={payment?.localCurrency ?? "BOB"}
+            value={currency}
+            onChange={(e) => setCurrency(e.target.value)}
           >
-            <option value="BOB">BOB</option>
             <option value="USD">USD</option>
+            <option value="BOB">BOB</option>
           </Select>
         </div>
       </div>

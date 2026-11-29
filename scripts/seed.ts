@@ -6,6 +6,14 @@ import path from "node:path";
 import { databaseAuthToken, databaseUrl } from "../src/lib/db/env";
 import * as schema from "../src/lib/db/schema";
 import type { LandPaymentPlan } from "../src/lib/db/schema";
+import {
+  AUTOFAST_ASSIGNEE,
+  KORBAN_SELLER,
+  PAGARE_DATES,
+  PAGARE_LOTS,
+  buildPagarePlan,
+  pagareContractClauses,
+} from "../src/lib/land/pagare-terms";
 
 config({ path: ".env.local" });
 
@@ -329,28 +337,7 @@ async function main() {
     }),
   );
 
-  const plan15: LandPaymentPlan = {
-    code: "OC-AUTOFAST-36-5-40-55",
-    initialPct: 0.05,
-    initialDate: "2026-09-30",
-    installmentsCount: 36,
-    installmentAmountLocal: 3500,
-    installmentFrequency: "monthly",
-    firstInstallmentDate: "2026-10-30",
-    balloonPct: 0.55,
-    balloonAmountLocal: 314186.4 * 0.55,
-    balloonDate: "2029-10-30",
-    balloonMonthOffset: 37,
-  };
-
-  const plan16: LandPaymentPlan = {
-    ...plan15,
-    initialDate: "2026-12-30",
-    firstInstallmentDate: "2027-01-30",
-    balloonAmountLocal: 314094 * 0.55,
-  };
-
-  const clauses: Record<string, string> = {
+  const legalClauses: Record<string, string> = {
     "6.1": "Sin fecha de entrega",
     "7.3_14.1": "Vendedor puede hipotecar, comprador no puede inscribir anotación",
     "10.1": "Mora automática",
@@ -360,36 +347,45 @@ async function main() {
     "19": "Arbitraje CAINCO",
   };
 
+  const plan15: LandPaymentPlan = buildPagarePlan(PAGARE_LOTS["M-176-15"]);
+  const plan16: LandPaymentPlan = buildPagarePlan(PAGARE_LOTS["M-176-16"]);
+
   await db.insert(schema.landContracts).values([
     {
       landAssetId: byTicker["M-176-15"].id,
-      seller: "Inmobiliaria Menorah SRL",
-      developer: "Korban (informal, no en contrato)",
+      seller: KORBAN_SELLER,
+      developer: "Korban S.R.L.",
       location: "Urubó, Porongo, Bolivia",
       matricula: "7013020009967",
-      surfaceM2: 238.02,
-      priceLocal: 314186.4,
+      surfaceM2: PAGARE_LOTS["M-176-15"].surfaceM2,
+      priceLocal: PAGARE_LOTS["M-176-15"].priceLocalBob,
       priceCurrency: "BOB",
-      signingDate: "2026-09-30",
+      signingDate: PAGARE_DATES.signingDate,
       paymentPlan: plan15,
-      contractClauses: clauses,
-      estimatedValueUsd: 314186.4 / bobPerUsd,
-      status: "reserved",
+      contractClauses: pagareContractClauses(PAGARE_LOTS["M-176-15"], {
+        ...legalClauses,
+        endosatario: AUTOFAST_ASSIGNEE,
+      }),
+      estimatedValueUsd: plan15.totalPriceUsd,
+      status: "paying",
     },
     {
       landAssetId: byTicker["M-176-16"].id,
-      seller: "Inmobiliaria Menorah SRL",
-      developer: "Korban (informal, no en contrato)",
+      seller: KORBAN_SELLER,
+      developer: "Korban S.R.L.",
       location: "Urubó, Porongo, Bolivia",
       matricula: "7013020009967",
-      surfaceM2: 237.95,
-      priceLocal: 314094,
+      surfaceM2: PAGARE_LOTS["M-176-16"].surfaceM2,
+      priceLocal: PAGARE_LOTS["M-176-16"].priceLocalBob,
       priceCurrency: "BOB",
-      signingDate: "2026-12-30",
+      signingDate: PAGARE_DATES.signingDate,
       paymentPlan: plan16,
-      contractClauses: clauses,
-      estimatedValueUsd: 314094 / bobPerUsd,
-      status: "reserved",
+      contractClauses: pagareContractClauses(PAGARE_LOTS["M-176-16"], {
+        ...legalClauses,
+        endosatario: AUTOFAST_ASSIGNEE,
+      }),
+      estimatedValueUsd: plan16.totalPriceUsd,
+      status: "paying",
     },
   ]);
 

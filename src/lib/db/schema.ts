@@ -155,8 +155,15 @@ export const landContracts = sqliteTable("land_contracts", {
 
 export type LandPaymentPlan = {
   code?: string;
+  pagareNumber?: string;
+  amountCurrency?: "USD" | "BOB";
+  interestAnnualPct?: number;
+  lateInterestAnnualPct?: number;
+  assignee?: string;
+  totalPriceUsd?: number;
   initialPct: number;
   initialDate?: string;
+  initialAmount?: number;
   installmentsCount: number;
   installmentAmountLocal: number;
   installmentFrequency: "monthly";

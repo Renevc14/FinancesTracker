@@ -14,7 +14,9 @@ import {
   type AssetClass,
   type DisplayCurrency,
 } from "@/lib/db/schema";
-import { landEquityUsd } from "@/lib/services/land-value";
+import { ensureBerchattiPagareTerms } from "@/lib/land/ensure-pagare";
+import { planCurrency } from "@/lib/land/pagare-terms";
+import { contractPriceUsd, landEquityUsd } from "@/lib/services/land-value";
 
 export type WalletSlice = {
   key: "spot" | "earn" | "funding" | "collateral";
@@ -113,6 +115,7 @@ export async function getDisplayFx(currency: DisplayCurrency): Promise<number> {
 }
 
 export async function getPortfolioDashboard(): Promise<DashboardKpis> {
+  await ensureBerchattiPagareTerms();
   const config = await db.query.userConfig.findFirst();
   const displayCurrency = config?.displayCurrency ?? "USD";
   const fxToDisplay = await getDisplayFx(displayCurrency);
@@ -214,10 +217,10 @@ export async function getPortfolioDashboard(): Promise<DashboardKpis> {
   const landPaidUsd = payments.reduce((s, p) => s + p.amountUsd, 0);
 
   const bobPerUsd = await getLatestFx("USD", "BOB");
-  const landCommittedUsdConverted =
-    bobPerUsd > 0
-      ? contracts.reduce((s, c) => s + c.priceLocal / bobPerUsd, 0)
-      : 0;
+  const landCommittedUsdConverted = contracts.reduce(
+    (s, c) => s + contractPriceUsd(c, bobPerUsd),
+    0,
+  );
 
   const landEstimatedValueUsd = contracts.reduce(
     (s, c) => s + (c.estimatedValueUsd ?? c.priceLocal / (bobPerUsd || 1)),
@@ -233,16 +236,12 @@ export async function getPortfolioDashboard(): Promise<DashboardKpis> {
     const lotPays = payments.filter((p) => p.landAssetId === asset.id);
     const investedUsd = lotPays.reduce((s, p) => s + p.amountUsd, 0);
     const contract = contracts.find((c) => c.landAssetId === asset.id);
-    const paidLocal = lotPays.reduce(
-      (s, p) => s + p.amountLocal + (p.discountLocal ?? 0),
-      0,
-    );
     const latestPrice = await db.query.priceSnapshots.findFirst({
       where: eq(priceSnapshots.assetId, asset.id),
       orderBy: [desc(priceSnapshots.date)],
     });
     const remainingUsd = contract
-      ? Math.max(0, contract.priceLocal - paidLocal) / (bobPerUsd || 1)
+      ? Math.max(0, contractPriceUsd(contract, bobPerUsd) - investedUsd)
       : 0;
     const equityUsd = landEquityUsd({
       paidUsd: investedUsd,
@@ -402,7 +401,7 @@ export async function getPortfolioDashboard(): Promise<DashboardKpis> {
         landTicker: asset.ticker,
         dueDate,
         amountLocal: contract.paymentPlan.installmentAmountLocal,
-        currency: contract.priceCurrency,
+        currency: planCurrency(contract.paymentPlan, contract.priceCurrency),
       };
     }
   }
