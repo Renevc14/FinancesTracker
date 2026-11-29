@@ -89,9 +89,10 @@ Client: `src/lib/exchanges/binance.ts`. Manager: `src/lib/exchanges/sync-manager
 
 - Lots **M-176-15** (pagaré **50001220**) and **M-176-16** (pagaré **50001221**).
 - Creditor: **Empresa de Desarrollos Inmobiliarios Korban S.R.L.** (NIT 280022021), endorsed 23 Sep 2026 to **Empresa Administradora Autofast S.A.**
-- Signed **2026-09-23**. Both lots: 36 monthly USD notes due the **18th**, first **2026-10-18**, last **2029-09-18**. Lot 16 is **not** delayed to December.
-- Lot 15: 36 × **USD 253.89** = **9,140.04**. Lot 16: 36 × **USD 253.82** = **9,137.52**. That pagaré is 40% of the 5/40/55 plan; balloon 55% on **2029-10-18**. Frozen Bs price stays on the contract for Bs/m².
-- Payments: create / **edit / delete** (soft-delete). Lot is locked on edit. Future-dated payments rejected. Installments default to USD.
+- Signed **2026-09-23**. Both lots: 36 monthly notes due the **18th**, first **2026-10-18**, last **2029-09-18**. Lot 16 is **not** delayed to December.
+- Billed cuotas: lot 15 **Bs 2,793.79**, lot 16 **Bs 2,792.02**. Pagaré still USD 253.89 / 253.82 × 36. Balloon 55% on **2029-10-18**. Frozen Bs price stays for Bs/m².
+- Late fee: **1 Bs per day** after the 18th. On a new installment, fill **Days late** — saved as a separate `late_fee` row, not mixed into the cuota. Mora does **not** reduce remaining principal. You can also add Type = Late fee later.
+- Payments: create / **edit / delete** (soft-delete). Lot is locked on edit. Future-dated payments rejected. Installments default to BOB.
 - Extra mistaken down payments on M-176-15: user deletes in UI (keep Reservation 15 Aug). There is no bulk-cleanup action.
 - Existing DBs: `npm run db:apply-pagares` (Turso env for production). Source of truth: `src/lib/land/pagare-terms.ts`.
 

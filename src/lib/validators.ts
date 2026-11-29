@@ -34,6 +34,10 @@ export const landPaymentFormSchema = z.object({
     z.coerce.number().nonnegative(),
   ),
   notes: z.string().optional(),
+  lateDays: z.preprocess(
+    (v) => (v === "" || v == null ? 0 : v),
+    z.coerce.number().int().nonnegative(),
+  ),
 });
 
 export type LandPaymentFormValues = z.infer<typeof landPaymentFormSchema>;

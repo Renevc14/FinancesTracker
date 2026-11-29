@@ -19,6 +19,7 @@ import {
   personalLoanFormSchema,
   monthlySalaryFormSchema,
 } from "@/lib/validators";
+import { lateFeeBob } from "@/lib/land/pagare-terms";
 import {
   createLandPayment,
   deleteLandPayment,
@@ -146,6 +147,7 @@ export async function createLandPaymentAction(
     paymentMethod: formData.get("paymentMethod"),
     discountLocal: formData.get("discountLocal"),
     notes: formData.get("notes") || undefined,
+    lateDays: formData.get("lateDays"),
   });
   if (!parsed.success) {
     return { ok: false, error: parsed.error.issues[0]?.message ?? "Invalid data" };
@@ -158,6 +160,25 @@ export async function createLandPaymentAction(
     receiptRaw instanceof File && receiptRaw.size > 0 ? receiptRaw : null;
   try {
     const row = await createLandPayment(parsed.data, receipt);
+    const lateDays = parsed.data.lateDays ?? 0;
+    if (parsed.data.concept === "installment" && lateDays > 0) {
+      const fee = lateFeeBob(lateDays);
+      if (fee > 0) {
+        await createLandPayment({
+          date: parsed.data.date,
+          landAssetId: parsed.data.landAssetId,
+          concept: "late_fee",
+          installmentNumber: parsed.data.installmentNumber,
+          amountLocal: fee,
+          localCurrency: "BOB",
+          fxRate: parsed.data.fxRate,
+          paymentMethod: parsed.data.paymentMethod,
+          discountLocal: 0,
+          notes: `${lateDays} day${lateDays === 1 ? "" : "s"} late · 1 Bs/day`,
+          lateDays: 0,
+        });
+      }
+    }
     revalidatePath("/dashboard");
     revalidatePath("/land");
     revalidatePath("/pagos/nuevo");
@@ -183,6 +204,7 @@ function parseLandPaymentForm(formData: FormData) {
     paymentMethod: formData.get("paymentMethod"),
     discountLocal: formData.get("discountLocal"),
     notes: formData.get("notes") || undefined,
+    lateDays: formData.get("lateDays"),
   };
 }
 

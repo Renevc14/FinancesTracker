@@ -25,7 +25,11 @@ function pagareAlreadyApplied(
     plan.pagareNumber === lot.pagareNumber &&
     contract.seller === KORBAN_SELLER &&
     plan.firstInstallmentDate === PAGARE_DATES.firstInstallmentDate &&
-    plan.installmentAmountLocal === lot.installmentUsd
+    plan.installmentAmountLocal === lot.installmentBob &&
+    plan.amountCurrency === "BOB" &&
+    (contract.contractClauses?.pagare ?? "").includes(
+      lot.installmentBob.toFixed(2),
+    )
   );
 }
 
