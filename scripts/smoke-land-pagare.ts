@@ -12,9 +12,12 @@ import {
   splitInstallmentAndLateFee,
   surplusOverCuota,
 } from "../src/lib/land/pagare-terms";
-import { contractPriceUsd } from "../src/lib/services/land-value";
 import { isLandPrincipalConcept } from "../src/lib/db/schema";
-import { remainingContract } from "../src/lib/services/land-value";
+import {
+  contractPriceUsd,
+  currentPricePerM2Local,
+  remainingContract,
+} from "../src/lib/services/land-value";
 
 const lot15 = PAGARE_LOTS["M-176-15"];
 const lot16 = PAGARE_LOTS["M-176-16"];
@@ -227,5 +230,34 @@ const fullFrozen = remainingContract(
   12.3,
 );
 assert.equal(fullFrozen.remainingUsd, 20945.76);
+
+assert.equal(
+  roundMoney(
+    currentPricePerM2Local(
+      {
+        estimatedValueUsd: frozenContractUsd(lot15.surfaceM2),
+        surfaceM2: lot15.surfaceM2,
+        priceLocal: lot15.priceLocalBob,
+        paymentPlan: plan15,
+      },
+      12.3,
+    ) ?? 0,
+  ),
+  1056,
+);
+assert.equal(
+  roundMoney(
+    currentPricePerM2Local(
+      {
+        estimatedValueUsd: frozenContractUsd(lot15.surfaceM2) * 1.1,
+        surfaceM2: lot15.surfaceM2,
+        priceLocal: lot15.priceLocalBob,
+        paymentPlan: plan15,
+      },
+      12.3,
+    ) ?? 0,
+  ),
+  roundMoney(((frozenContractUsd(lot15.surfaceM2) * 1.1) * 12.3) / lot15.surfaceM2),
+);
 
 console.log("smoke-land-pagare: ok");

@@ -83,15 +83,21 @@ export function LandValueForm({
           <p>
             Lot now {formatMoney(nowLocal, "BOB")} · {formatMoney(nowUsd, "USD")}
           </p>
-          <p
-            className={
-              deltaLocal >= 0 ? "text-[var(--positive)]" : "text-[var(--negative)]"
-            }
-          >
-            {deltaLocal >= 0 ? "+" : "−"}
-            {formatMoney(Math.abs(deltaLocal), "BOB")} vs contract
-            {contractLocal > 0 ? ` (${deltaPct >= 0 ? "+" : ""}${deltaPct.toFixed(1)}%)` : ""}
-          </p>
+          {Math.abs(deltaLocal) < 0.5 ? (
+            <p className="text-[var(--muted)]">Same as frozen contract</p>
+          ) : (
+            <p
+              className={
+                deltaLocal >= 0 ? "text-[var(--positive)]" : "text-[var(--negative)]"
+              }
+            >
+              {deltaLocal >= 0 ? "+" : "−"}
+              {formatMoney(Math.abs(deltaLocal), "BOB")} vs frozen contract
+              {contractLocal > 0
+                ? ` (${deltaPct >= 0 ? "+" : ""}${deltaPct.toFixed(1)}%)`
+                : ""}
+            </p>
+          )}
         </div>
       )}
 

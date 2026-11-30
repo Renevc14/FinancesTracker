@@ -109,8 +109,9 @@ export default async function LandDetailPage({
         </div>
       </div>
       <p className="px-0.5 text-[13px] text-[var(--muted)]">
-        {vsContractLocal >= 0 ? "+" : "−"}
-        {formatMoney(Math.abs(vsContractLocal), "BOB")} vs contract
+        {Math.abs(vsContractLocal) < 0.5
+          ? "Now matches the frozen contract"
+          : `${vsContractLocal >= 0 ? "+" : "−"}${formatMoney(Math.abs(vsContractLocal), "BOB")} vs frozen contract`}
         {lot.paidUsd > 0
           ? ` · NAV ${vsPaidUsd >= 0 ? "+" : "−"}${formatMoney(Math.abs(vsPaidUsd), "USD")} vs paid`
           : ""}

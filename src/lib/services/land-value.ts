@@ -100,11 +100,37 @@ export function remainingContract(
   };
 }
 
+export function isStillFrozenMark(input: {
+  estimatedValueUsd: number | null;
+  surfaceM2: number;
+  paymentPlan?: LandPaymentPlan;
+}): boolean {
+  const frozen = input.paymentPlan?.frozenUsdPerM2;
+  if (
+    frozen == null ||
+    input.estimatedValueUsd == null ||
+    input.surfaceM2 <= 0
+  ) {
+    return false;
+  }
+  return Math.abs(input.estimatedValueUsd / input.surfaceM2 - frozen) < 0.02;
+}
+
+/** Current Bs/m². If the mark is still the frozen USD/m², use frozen Bs/m² — do not revalue at live FX. */
 export function currentPricePerM2Local(
-  input: { estimatedValueUsd: number | null; surfaceM2: number },
+  input: {
+    estimatedValueUsd: number | null;
+    surfaceM2: number;
+    priceLocal?: number;
+    paymentPlan?: LandPaymentPlan;
+  },
   bobPerUsd: number,
 ): number | null {
-  if (input.estimatedValueUsd == null || input.surfaceM2 <= 0 || bobPerUsd <= 0) {
+  if (input.surfaceM2 <= 0) return null;
+  if (isStillFrozenMark(input) && input.priceLocal != null) {
+    return input.priceLocal / input.surfaceM2;
+  }
+  if (input.estimatedValueUsd == null || bobPerUsd <= 0) {
     return null;
   }
   return (input.estimatedValueUsd * bobPerUsd) / input.surfaceM2;
