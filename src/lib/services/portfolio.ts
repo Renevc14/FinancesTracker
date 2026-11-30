@@ -234,7 +234,7 @@ export async function getPortfolioDashboard(): Promise<DashboardKpis> {
   );
 
   const landEstimatedValueUsd = contracts.reduce(
-    (s, c) => s + (c.estimatedValueUsd ?? c.priceLocal / (bobPerUsd || 1)),
+    (s, c) => s + (c.estimatedValueUsd ?? contractPriceUsd(c, bobPerUsd)),
     0,
   );
   let landRemainingUsd = 0;
@@ -256,6 +256,7 @@ export async function getPortfolioDashboard(): Promise<DashboardKpis> {
             priceLocal: contract.priceLocal,
             priceCurrency: contract.priceCurrency,
             principalPayments: principal,
+            frozenUsd: contractPriceUsd(contract, bobPerUsd),
           },
           bobPerUsd,
         ).remainingUsd

@@ -23,6 +23,7 @@ import { buildSchedule, type ScheduleItem } from "@/lib/land/schedule";
 import { splitInstallmentAndLateFee } from "@/lib/land/pagare-terms";
 import {
   contractPricePerM2Local,
+  contractPriceUsd,
   currentPricePerM2Local,
   landEquityUsd,
   paymentToUsd,
@@ -88,6 +89,7 @@ export async function listLandLots(): Promise<LandLotDetail[]> {
         priceLocal: contract.priceLocal,
         priceCurrency: contract.priceCurrency,
         principalPayments: principal,
+        frozenUsd: contractPriceUsd(contract, bobPerUsd),
       },
       bobPerUsd,
     );

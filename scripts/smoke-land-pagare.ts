@@ -1,14 +1,18 @@
 import assert from "node:assert/strict";
 import { buildSchedule } from "../src/lib/land/schedule";
 import {
+  FROZEN_BOB_PER_M2,
+  FROZEN_USD_PER_M2,
   PAGARE_DATES,
   PAGARE_LOTS,
   buildPagarePlan,
+  frozenContractUsd,
   roundMoney,
   existingInstallmentsToSplit,
   splitInstallmentAndLateFee,
   surplusOverCuota,
 } from "../src/lib/land/pagare-terms";
+import { contractPriceUsd } from "../src/lib/services/land-value";
 import { isLandPrincipalConcept } from "../src/lib/db/schema";
 import { remainingContract } from "../src/lib/services/land-value";
 
@@ -26,6 +30,24 @@ assert.equal(lot15.priceLocalBob, 251349.12);
 assert.equal(lot16.priceLocalBob, 251275.2);
 assert.equal(roundMoney(1056 * lot15.surfaceM2), lot15.priceLocalBob);
 assert.equal(roundMoney(1056 * lot16.surfaceM2), lot16.priceLocalBob);
+assert.equal(FROZEN_USD_PER_M2, 88);
+assert.equal(FROZEN_BOB_PER_M2, 1056);
+assert.equal(plan15.frozenUsdPerM2, 88);
+assert.equal(plan16.frozenUsdPerM2, 88);
+assert.equal(frozenContractUsd(lot15.surfaceM2), 20945.76);
+assert.equal(frozenContractUsd(lot16.surfaceM2), 20939.6);
+assert.equal(
+  contractPriceUsd(
+    {
+      priceLocal: lot15.priceLocalBob,
+      priceCurrency: "BOB",
+      surfaceM2: lot15.surfaceM2,
+      paymentPlan: plan15,
+    },
+    12.3,
+  ),
+  20945.76,
+);
 assert.equal(plan15.pagareNumber, "50001220");
 assert.equal(plan16.pagareNumber, "50001221");
 assert.equal(plan15.firstInstallmentDate, "2026-10-18");
@@ -194,5 +216,16 @@ assert.equal(
   leftover.remainingLocal,
   roundMoney(lot15.priceLocalBob - 12567.46 - 2793.79),
 );
+
+const fullFrozen = remainingContract(
+  {
+    priceLocal: lot15.priceLocalBob,
+    priceCurrency: "BOB",
+    principalPayments: [],
+    frozenUsd: frozenContractUsd(lot15.surfaceM2),
+  },
+  12.3,
+);
+assert.equal(fullFrozen.remainingUsd, 20945.76);
 
 console.log("smoke-land-pagare: ok");

@@ -84,7 +84,11 @@ export default async function LandDetailPage({
         <div className="grid grid-cols-2">
           <Stat
             label="Frozen Bs/m²"
-            value={formatMoney(lot.contractPricePerM2Local, "BOB")}
+            value={`${formatMoney(lot.contractPricePerM2Local, "BOB")}${
+              lot.contract.paymentPlan.frozenUsdPerM2 != null
+                ? ` · ${formatMoney(lot.contract.paymentPlan.frozenUsdPerM2, "USD")}`
+                : ""
+            }`}
           />
           <Stat
             label="Now Bs/m²"
@@ -117,6 +121,7 @@ export default async function LandDetailPage({
           landAssetId={lot.asset.id}
           surfaceM2={lot.contract.surfaceM2}
           contractPricePerM2Local={lot.contractPricePerM2Local}
+          frozenUsdPerM2={lot.contract.paymentPlan.frozenUsdPerM2}
           defaultPricePerM2Local={nowPerM2}
           fxRate={fx}
         />
@@ -165,6 +170,14 @@ export default async function LandDetailPage({
             lot.contract.priceLocal,
             lot.contract.priceCurrency,
           )}
+        />
+        <Item
+          label="Frozen"
+          value={
+            lot.contract.paymentPlan.frozenUsdPerM2 != null
+              ? `${formatMoney(lot.contract.paymentPlan.frozenUsdPerM2, "USD")}/m²`
+              : "—"
+          }
         />
         <Item
           label="Balance at completion"

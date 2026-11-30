@@ -70,6 +70,9 @@ export default async function LandPage() {
                 {lot.currentPricePerM2Local != null && (
                   <p className="text-[13px] text-[var(--muted)]">
                     Frozen {formatMoney(lot.contractPricePerM2Local, "BOB")}/m²
+                    {lot.contract.paymentPlan.frozenUsdPerM2 != null
+                      ? ` · ${formatMoney(lot.contract.paymentPlan.frozenUsdPerM2, "USD")}`
+                      : ""}
                     {" · "}
                     Now {formatMoney(lot.currentPricePerM2Local, "BOB")}/m²
                     {Math.abs(lot.equityUsd - lot.paidUsd) >= 0.5 ? (

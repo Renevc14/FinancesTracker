@@ -7,15 +7,20 @@ export function contractPricePerM2Local(input: {
   return input.surfaceM2 > 0 ? input.priceLocal / input.surfaceM2 : 0;
 }
 
-/** USD equivalent of the Bs (or USD) contract total. Late fees are not part of this. */
+/** USD equivalent of the contract total. Frozen USD/m² beats live FX. Late fees are not part of this. */
 export function contractPriceUsd(
   input: {
     priceLocal: number;
     priceCurrency: string;
+    surfaceM2?: number;
     paymentPlan: LandPaymentPlan;
   },
   bobPerUsd: number,
 ): number {
+  const frozen = input.paymentPlan.frozenUsdPerM2;
+  if (frozen != null && (input.surfaceM2 ?? 0) > 0) {
+    return Math.round(frozen * (input.surfaceM2 as number) * 100) / 100;
+  }
   if (input.priceCurrency === "USD") return input.priceLocal;
   return bobPerUsd > 0 ? input.priceLocal / bobPerUsd : 0;
 }
@@ -54,6 +59,7 @@ export function remainingContract(
     priceLocal: number;
     priceCurrency: string;
     principalPayments: PrincipalPayment[];
+    frozenUsd?: number;
   },
   bobPerUsd: number,
 ): {
@@ -79,11 +85,17 @@ export function remainingContract(
     };
   }
   const remainingLocal = Math.max(0, input.priceLocal - paidLocal);
+  const remainingUsd =
+    input.frozenUsd != null && input.priceLocal > 0
+      ? remainingLocal * (input.frozenUsd / input.priceLocal)
+      : bobPerUsd > 0
+        ? remainingLocal / bobPerUsd
+        : 0;
   return {
     paidLocal,
     paidUsd,
     remainingLocal,
-    remainingUsd: bobPerUsd > 0 ? remainingLocal / bobPerUsd : 0,
+    remainingUsd,
     paidPct: input.priceLocal > 0 ? (paidLocal / input.priceLocal) * 100 : 0,
   };
 }
