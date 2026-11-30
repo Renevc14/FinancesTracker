@@ -13,7 +13,11 @@ import {
 } from "@/lib/db/schema";
 import { PORTFOLIO_START_DATE } from "@/lib/exchanges/binance";
 import { getLatestFxRate } from "@/lib/services/fx";
-import { landEquityUsd, remainingContract } from "@/lib/services/land-value";
+import {
+  contractPriceUsd,
+  landEquityUsd,
+  remainingContract,
+} from "@/lib/services/land-value";
 import { upsertPriceSnapshot } from "@/lib/services/snapshot";
 import { localISODate } from "@/lib/utils";
 
@@ -294,6 +298,7 @@ export async function getPortfolioHistory(current: {
           priceLocal: contract.priceLocal,
           priceCurrency: contract.priceCurrency,
           principalPayments: principal,
+          frozenUsd: contractPriceUsd(contract, bobPerUsd),
         },
         bobPerUsd,
       );

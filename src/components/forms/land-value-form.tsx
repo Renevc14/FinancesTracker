@@ -11,12 +11,14 @@ export function LandValueForm({
   landAssetId,
   surfaceM2,
   contractPricePerM2Local,
+  frozenUsdPerM2,
   defaultPricePerM2Local,
   fxRate,
 }: {
   landAssetId: string;
   surfaceM2: number;
   contractPricePerM2Local: number;
+  frozenUsdPerM2?: number;
   defaultPricePerM2Local: number;
   fxRate: number;
 }) {
@@ -70,6 +72,9 @@ export function LandValueForm({
         />
         <p className="text-[13px] text-[var(--muted)]">
           Contract frozen at {formatMoney(contractPricePerM2Local, "BOB")}/m²
+          {frozenUsdPerM2 != null
+            ? ` · ${formatMoney(frozenUsdPerM2, "USD")}/m²`
+            : ""}
         </p>
       </div>
 

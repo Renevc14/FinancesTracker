@@ -11,6 +11,7 @@ versioning follows [Semantic Versioning](https://semver.org/) where practical.
 
 - Lot installments: cash above the fixed cuota is recorded as a late fee (not days late); already-saved cuotas are split the same way on load
 - Lot remaining balance is Bs contract total minus principal; late fees do not count; remainder is due when the project is finished
+- Lot contracts are frozen at USD 88/m² (Bs 1,056/m²)
 - Lot contracts match signed pagarés 50001220 / 50001221 (Korban → Autofast, USD notes due the 18th)
 - Salary changes apply from a chosen month; earlier uninvoiced months keep the previous rate
 - USDC/USDT wallet balances counted in NAV (Spot + Earn + Funding + collateral)

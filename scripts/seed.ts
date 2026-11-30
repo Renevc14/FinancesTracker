@@ -12,6 +12,7 @@ import {
   PAGARE_DATES,
   PAGARE_LOTS,
   buildPagarePlan,
+  frozenContractUsd,
   pagareContractClauses,
 } from "../src/lib/land/pagare-terms";
 
@@ -366,7 +367,7 @@ async function main() {
         ...legalClauses,
         endosatario: AUTOFAST_ASSIGNEE,
       }),
-      estimatedValueUsd: PAGARE_LOTS["M-176-15"].priceLocalBob / bobPerUsd,
+      estimatedValueUsd: frozenContractUsd(PAGARE_LOTS["M-176-15"].surfaceM2),
       status: "paying",
     },
     {
@@ -384,7 +385,7 @@ async function main() {
         ...legalClauses,
         endosatario: AUTOFAST_ASSIGNEE,
       }),
-      estimatedValueUsd: PAGARE_LOTS["M-176-16"].priceLocalBob / bobPerUsd,
+      estimatedValueUsd: frozenContractUsd(PAGARE_LOTS["M-176-16"].surfaceM2),
       status: "paying",
     },
   ]);

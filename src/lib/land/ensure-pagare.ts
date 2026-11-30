@@ -4,20 +4,24 @@ import {
   assets,
   landContracts,
   landPayments,
+  priceSnapshots,
   type LandContract,
 } from "@/lib/db/schema";
 import {
   AUTOFAST_ASSIGNEE,
+  FROZEN_USD_PER_M2,
   KORBAN_SELLER,
   PAGARE_DATES,
   PAGARE_LOTS,
   buildPagarePlan,
   existingInstallmentsToSplit,
+  frozenContractUsd,
   pagareContractClauses,
   roundMoney,
   type PagareLotTicker,
 } from "@/lib/land/pagare-terms";
 import { paymentToUsd } from "@/lib/services/land-value";
+import { localISODate } from "@/lib/utils";
 
 function isPagareTicker(ticker: string): ticker is PagareLotTicker {
   return ticker in PAGARE_LOTS;
@@ -39,6 +43,7 @@ function pagareAlreadyApplied(
     plan.amountCurrency === "BOB" &&
     plan.balloonOnCompletion === true &&
     plan.balloonAmountLocal === expected.balloonAmountLocal &&
+    plan.frozenUsdPerM2 === FROZEN_USD_PER_M2 &&
     (contract.contractClauses?.pagare ?? "").includes(
       lot.installmentBob.toFixed(2),
     ) &&
@@ -64,6 +69,7 @@ export async function ensureBerchattiPagareTerms(): Promise<void> {
 
     const lot = PAGARE_LOTS[asset.ticker];
     const plan = buildPagarePlan(lot);
+    const frozenUsd = frozenContractUsd(lot.surfaceM2);
     const status =
       contract.status === "reserved" || contract.status === "signed"
         ? "paying"
@@ -82,9 +88,31 @@ export async function ensureBerchattiPagareTerms(): Promise<void> {
           endosatario: AUTOFAST_ASSIGNEE,
         }),
         status,
+        estimatedValueUsd: frozenUsd,
         updatedAt: new Date().toISOString(),
       })
       .where(eq(landContracts.id, contract.id));
+
+    const today = localISODate();
+    const snap = await db.query.priceSnapshots.findFirst({
+      where: and(
+        eq(priceSnapshots.assetId, asset.id),
+        eq(priceSnapshots.date, today),
+      ),
+    });
+    if (snap) {
+      await db
+        .update(priceSnapshots)
+        .set({ priceUsd: FROZEN_USD_PER_M2, source: "manual" })
+        .where(eq(priceSnapshots.id, snap.id));
+    } else {
+      await db.insert(priceSnapshots).values({
+        assetId: asset.id,
+        date: today,
+        priceUsd: FROZEN_USD_PER_M2,
+        source: "manual",
+      });
+    }
   }
 }
 

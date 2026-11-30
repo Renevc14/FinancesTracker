@@ -187,6 +187,8 @@ export type LandPaymentPlan = {
   balloonMonthOffset?: number;
   /** Remainder of the Bs total, due when the project is finished — not on a calendar date. */
   balloonOnCompletion?: boolean;
+  /** Frozen contract USD per m² (Berchatti: 88). Independent of live FX. */
+  frozenUsdPerM2?: number;
 };
 
 export const landPayments = sqliteTable(

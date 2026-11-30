@@ -19,6 +19,15 @@ export const PAGARE_SPLIT = {
   installmentsCount: 36,
 } as const;
 
+/** Frozen contract valuation. Bs totals are this × 12 Bs/USD. */
+export const FROZEN_USD_PER_M2 = 88;
+export const FROZEN_BOB_PER_USD = 12;
+export const FROZEN_BOB_PER_M2 = FROZEN_USD_PER_M2 * FROZEN_BOB_PER_USD;
+
+export function frozenContractUsd(surfaceM2: number): number {
+  return roundMoney(FROZEN_USD_PER_M2 * surfaceM2);
+}
+
 export type PagareLotTicker = "M-176-15" | "M-176-16";
 
 export type PagareLotTerms = {
@@ -159,6 +168,8 @@ export function buildPagarePlan(lot: PagareLotTerms): LandPaymentPlan {
       lot.priceLocalBob > 0 ? balloonAmountLocal / lot.priceLocalBob : 0,
     balloonAmountLocal,
     balloonOnCompletion: true,
+    frozenUsdPerM2: FROZEN_USD_PER_M2,
+    totalPriceUsd: frozenContractUsd(lot.surfaceM2),
   };
 }
 
@@ -172,7 +183,7 @@ export function pagareContractClauses(
     pagare: `Nº ${lot.pagareNumber} · 36 × Bs ${lot.installmentBob.toFixed(2)} due the 18th · total Bs ${lot.priceLocalBob.toFixed(2)}`,
     acreedor: `${KORBAN_SELLER} · NIT ${KORBAN_NIT}`,
     endoso: `Endorsed with liability to ${AUTOFAST_ASSIGNEE} on 23 Sep 2026`,
-    total: `Contract total Bs ${lot.priceLocalBob.toFixed(2)}. Late fees are extra and do not count toward this total.`,
+    total: `Contract total Bs ${lot.priceLocalBob.toFixed(2)} · frozen at USD ${FROZEN_USD_PER_M2}/m² (Bs ${FROZEN_BOB_PER_M2}/m²). Late fees are extra and do not count toward this total.`,
     mora: "Any amount paid above the fixed cuota is recorded as a late fee and does not reduce the remaining balance.",
     globo: `Balance at completion Bs ${plan.balloonAmountLocal.toFixed(2)} (total − down payment − 36 cuotas), due when the project is finished.`,
     aceleracion:
