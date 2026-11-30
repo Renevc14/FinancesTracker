@@ -129,6 +129,7 @@ Copia `.env.example` → `.env.local`. **Nunca** subas `.env.local` ni bases SQL
 | `AUTH_USERNAME` | Sí | Usuario único de login |
 | `AUTH_PASSWORD` | Sí | Contraseña (mín. razonable; cámbiala en prod) |
 | `NEXT_PUBLIC_APP_NAME` | No | Nombre visible (default `Patrimonio`) |
+| `MCP_TOKEN` | Prod (MCP) | Token del conector Claude. Ver [docs/MCP.md](docs/MCP.md) |
 
 Detalle y checklist: [docs/ENVIRONMENT.md](docs/ENVIRONMENT.md).
 

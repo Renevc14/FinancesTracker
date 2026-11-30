@@ -36,10 +36,12 @@ Single-user wealth tracker. One authenticated owner. No multi-tenancy, billing, 
 | `src/lib/validators.ts` | Zod schemas |
 | `src/lib/db/schema.ts` | Tables and relations |
 | `src/lib/services/*` | Read models: dashboard, land, personal loans, savings |
+| `src/lib/mcp/` | Read-only MCP tools (`/api/mcp`). Phase 1: portfolio summary |
 | `src/lib/exchanges/binance.ts` | Signed Binance client (server time, 451, myTrades, Earn) |
 | `src/lib/exchanges/sync-manager.ts` | Sync jobs, wallets, recon, Accept API |
 | `src/lib/imports/*` | Broker CSV contracts, parsers, dedupe (UI upload not wired) |
 | `src/components/layout/app-shell.tsx` | Tab bar + large titles |
+| `src/app/api/mcp/route.ts` | Streamable HTTP MCP. Auth: `MCP_TOKEN` (Bearer or `?token=`) |
 | `vercel.json` | Region `fra1`, daily cron, main-only deploys |
 
 ## Data model (conceptual)
