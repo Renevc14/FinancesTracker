@@ -7,7 +7,7 @@ export function contractPricePerM2Local(input: {
   return input.surfaceM2 > 0 ? input.priceLocal / input.surfaceM2 : 0;
 }
 
-/** USD contract price: pagaré 5/40/55 total when stored, else BOB ÷ FX. */
+/** USD equivalent of the Bs (or USD) contract total. Late fees are not part of this. */
 export function contractPriceUsd(
   input: {
     priceLocal: number;
@@ -16,9 +16,6 @@ export function contractPriceUsd(
   },
   bobPerUsd: number,
 ): number {
-  if (input.paymentPlan.totalPriceUsd != null) {
-    return input.paymentPlan.totalPriceUsd;
-  }
   if (input.priceCurrency === "USD") return input.priceLocal;
   return bobPerUsd > 0 ? input.priceLocal / bobPerUsd : 0;
 }
@@ -30,6 +27,65 @@ export function paymentToUsd(input: {
 }): number {
   if (input.localCurrency.toUpperCase() === "USD") return input.amountLocal;
   return input.fxRate > 0 ? input.amountLocal / input.fxRate : 0;
+}
+
+export function paymentToBob(input: {
+  amountLocal: number;
+  localCurrency: string;
+  fxRate: number;
+  discountLocal?: number | null;
+}): number {
+  const gross = input.amountLocal + (input.discountLocal ?? 0);
+  if (input.localCurrency.toUpperCase() === "BOB") return gross;
+  return gross * (input.fxRate > 0 ? input.fxRate : 0);
+}
+
+export type PrincipalPayment = {
+  amountLocal: number;
+  localCurrency: string;
+  fxRate: number;
+  amountUsd: number;
+  discountLocal?: number | null;
+};
+
+/** Remaining contract principal. Late fees are not principal. */
+export function remainingContract(
+  input: {
+    priceLocal: number;
+    priceCurrency: string;
+    principalPayments: PrincipalPayment[];
+  },
+  bobPerUsd: number,
+): {
+  paidLocal: number;
+  paidUsd: number;
+  remainingLocal: number;
+  remainingUsd: number;
+  paidPct: number;
+} {
+  const paidLocal = input.principalPayments.reduce(
+    (s, p) => s + paymentToBob(p),
+    0,
+  );
+  const paidUsd = input.principalPayments.reduce((s, p) => s + p.amountUsd, 0);
+  if (input.priceCurrency === "USD") {
+    const remainingUsd = Math.max(0, input.priceLocal - paidUsd);
+    return {
+      paidLocal,
+      paidUsd,
+      remainingUsd,
+      remainingLocal: remainingUsd * (bobPerUsd > 0 ? bobPerUsd : 0),
+      paidPct: input.priceLocal > 0 ? (paidUsd / input.priceLocal) * 100 : 0,
+    };
+  }
+  const remainingLocal = Math.max(0, input.priceLocal - paidLocal);
+  return {
+    paidLocal,
+    paidUsd,
+    remainingLocal,
+    remainingUsd: bobPerUsd > 0 ? remainingLocal / bobPerUsd : 0,
+    paidPct: input.priceLocal > 0 ? (paidLocal / input.priceLocal) * 100 : 0,
+  };
 }
 
 export function currentPricePerM2Local(

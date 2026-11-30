@@ -90,8 +90,9 @@ Client: `src/lib/exchanges/binance.ts`. Manager: `src/lib/exchanges/sync-manager
 - Lots **M-176-15** (pagaré **50001220**) and **M-176-16** (pagaré **50001221**).
 - Creditor: **Empresa de Desarrollos Inmobiliarios Korban S.R.L.** (NIT 280022021), endorsed 23 Sep 2026 to **Empresa Administradora Autofast S.A.**
 - Signed **2026-09-23**. Both lots: 36 monthly notes due the **18th**, first **2026-10-18**, last **2029-09-18**. Lot 16 is **not** delayed to December.
-- Billed cuotas: lot 15 **Bs 2,793.79**, lot 16 **Bs 2,792.02**. Pagaré still USD 253.89 / 253.82 × 36. Balloon 55% on **2029-10-18**. Frozen Bs price stays for Bs/m².
-- Late fee: **1 Bs per day** after the 18th. On a new installment, fill **Days late** — saved as a separate `late_fee` row, not mixed into the cuota. Mora does **not** reduce remaining principal. You can also add Type = Late fee later.
+- Contract totals (source of truth for remaining): lot 15 **Bs 251,349.12**, lot 16 **Bs 251,275.20** (1,056 Bs/m²). Pagaré face is still USD 253.89 / 253.82 × 36 notes.
+- Billed cuotas: lot 15 **Bs 2,793.79**, lot 16 **Bs 2,792.02**. Down payment is 5% of the Bs total. The remainder after inicial + 36 cuotas is **balance at completion** (due when the project is finished — never overdue on a calendar date).
+- Late fee: amount paid above the fixed cuota is saved as a separate `late_fee` row. Mora does **not** count toward the Bs total and does **not** reduce remaining principal. Do not ask for days late. You can also add Type = Late fee later.
 - Payments: create / **edit / delete** (soft-delete). Lot is locked on edit. Future-dated payments rejected. Installments default to BOB.
 - Extra mistaken down payments on M-176-15: user deletes in UI (keep Reservation 15 Aug). There is no bulk-cleanup action.
 - Existing DBs: `npm run db:apply-pagares` (Turso env for production). Source of truth: `src/lib/land/pagare-terms.ts`.

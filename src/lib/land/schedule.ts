@@ -5,6 +5,7 @@ export type ScheduleItem = {
   label: string;
   concept: string;
   dueDate: string;
+  dueLabel?: string;
   amountLocal: number;
   currency: string;
   status: "paid" | "due" | "upcoming" | "overdue";
@@ -26,7 +27,6 @@ export function buildSchedule(
 ): ScheduleItem[] {
   const items: ScheduleItem[] = [];
   const installmentCurrency = planCurrency(plan);
-  const usdItems = "USD";
   const paidInstallments = new Set(
     payments
       .filter((p) => p.concept === "installment" && p.installmentNumber != null)
@@ -39,17 +39,13 @@ export function buildSchedule(
     const paidInitial = payments
       .filter((p) => p.concept === "initial")
       .reduce((s, p) => s + p.amountLocal, 0);
-    const scheduledInitial =
-      plan.initialAmount ??
-      (plan.totalPriceUsd != null
-        ? plan.totalPriceUsd * plan.initialPct
-        : paidInitial);
+    const scheduledInitial = plan.initialAmount ?? paidInitial;
     items.push({
       label: "Down payment",
       concept: "initial",
       dueDate: plan.initialDate,
       amountLocal: hasInitial ? paidInitial : scheduledInitial,
-      currency: usdItems,
+      currency: installmentCurrency,
       status: hasInitial
         ? "paid"
         : plan.initialDate < today
@@ -86,27 +82,38 @@ export function buildSchedule(
     }
   }
 
-  if (plan.balloonDate || plan.balloonMonthOffset) {
-    const balloonDate =
-      plan.balloonDate ??
-      (first && plan.balloonMonthOffset
-        ? addMonths(first, plan.balloonMonthOffset - 1)
-        : first
-          ? addMonths(first, plan.installmentsCount)
-          : today);
+  if (
+    plan.balloonOnCompletion ||
+    plan.balloonDate ||
+    plan.balloonMonthOffset ||
+    plan.balloonAmountLocal > 0
+  ) {
+    const balloonDate = plan.balloonOnCompletion
+      ? ""
+      : (plan.balloonDate ??
+        (first && plan.balloonMonthOffset
+          ? addMonths(first, plan.balloonMonthOffset - 1)
+          : first
+            ? addMonths(first, plan.installmentsCount)
+            : today));
     items.push({
-      label: "Balloon",
+      label: "Balance at completion",
       concept: "balloon",
       dueDate: balloonDate,
+      dueLabel: plan.balloonOnCompletion
+        ? "When the project is finished"
+        : undefined,
       amountLocal: plan.balloonAmountLocal,
-      currency: usdItems,
+      currency: installmentCurrency,
       status: hasBalloon
         ? "paid"
-        : balloonDate < today
-          ? "overdue"
-          : balloonDate === today
-            ? "due"
-            : "upcoming",
+        : plan.balloonOnCompletion
+          ? "upcoming"
+          : balloonDate < today
+            ? "overdue"
+            : balloonDate === today
+              ? "due"
+              : "upcoming",
     });
   }
 

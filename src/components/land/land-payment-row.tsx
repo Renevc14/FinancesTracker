@@ -11,7 +11,7 @@ const CONCEPT_LABELS: Record<string, string> = {
   reservation: "Reservation",
   initial: "Down payment",
   installment: "Installment",
-  balloon: "Balloon",
+  balloon: "Balance at completion",
   late_fee: "Late fee",
   tax: "IT",
   notary: "Notary",

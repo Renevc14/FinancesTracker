@@ -185,6 +185,8 @@ export type LandPaymentPlan = {
   balloonAmountLocal: number;
   balloonDate?: string;
   balloonMonthOffset?: number;
+  /** Remainder of the Bs total, due when the project is finished — not on a calendar date. */
+  balloonOnCompletion?: boolean;
 };
 
 export const landPayments = sqliteTable(

@@ -30,7 +30,7 @@ export default async function NewLandPaymentPage({
       <div className="ios-group p-4">
         <LandPaymentForm
           lands={lands}
-          defaultLandId={lote}
+          defaultLandId={selected?.asset.id ?? lote}
           defaultFx={String(fx)}
           defaultAmount={
             selected
@@ -40,6 +40,12 @@ export default async function NewLandPaymentPage({
           defaultCurrency={
             selected?.contract.paymentPlan.amountCurrency ?? "BOB"
           }
+          cuotaByLandId={Object.fromEntries(
+            lots.map((l) => [
+              l.asset.id,
+              l.contract.paymentPlan.installmentAmountLocal,
+            ]),
+          )}
         />
       </div>
     </div>

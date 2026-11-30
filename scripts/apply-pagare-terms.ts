@@ -33,7 +33,7 @@ async function main() {
   for (const row of known) {
     const lot = PAGARE_LOTS[row.ticker as PagareLotTicker];
     console.log(
-      `  ${row.ticker} · pagaré ${row.plan.pagareNumber ?? lot.pagareNumber} · ${row.seller} · signed ${row.signingDate} · first ${row.plan.firstInstallmentDate} · ${row.plan.amountCurrency} ${row.plan.installmentAmountLocal}`,
+      `  ${row.ticker} · pagaré ${row.plan.pagareNumber ?? lot.pagareNumber} · ${row.seller} · signed ${row.signingDate} · first ${row.plan.firstInstallmentDate} · cuota ${row.plan.amountCurrency} ${row.plan.installmentAmountLocal} · total Bs ${lot.priceLocalBob}`,
     );
   }
 }
