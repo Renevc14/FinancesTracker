@@ -5,11 +5,15 @@ config({ path: ".env.local" });
 import { db } from "../src/lib/db";
 import { assets, landContracts } from "../src/lib/db/schema";
 import { and, eq, isNull } from "drizzle-orm";
-import { ensureBerchattiPagareTerms } from "../src/lib/land/ensure-pagare";
+import {
+  ensureBerchattiPagareTerms,
+  ensureOverCuotaLateFees,
+} from "../src/lib/land/ensure-pagare";
 import { PAGARE_LOTS, type PagareLotTicker } from "../src/lib/land/pagare-terms";
 
 async function main() {
   await ensureBerchattiPagareTerms();
+  await ensureOverCuotaLateFees();
 
   const rows = await db
     .select({
@@ -35,6 +39,17 @@ async function main() {
     console.log(
       `  ${row.ticker} · pagaré ${row.plan.pagareNumber ?? lot.pagareNumber} · ${row.seller} · signed ${row.signingDate} · first ${row.plan.firstInstallmentDate} · cuota ${row.plan.amountCurrency} ${row.plan.installmentAmountLocal} · total Bs ${lot.priceLocalBob}`,
     );
+  }
+
+  const payments = await db.query.landPayments.findMany();
+  const fees = payments.filter((p) => p.concept === "late_fee" && !p.deletedAt);
+  if (fees.length > 0) {
+    console.log("Late fees:");
+    for (const fee of fees) {
+      console.log(
+        `  ${fee.date} · #${fee.installmentNumber ?? "?"} · Bs ${fee.amountLocal}`,
+      );
+    }
   }
 }
 

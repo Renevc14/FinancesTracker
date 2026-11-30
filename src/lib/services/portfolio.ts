@@ -15,7 +15,10 @@ import {
   type DisplayCurrency,
   isLandPrincipalConcept,
 } from "@/lib/db/schema";
-import { ensureBerchattiPagareTerms } from "@/lib/land/ensure-pagare";
+import {
+  ensureBerchattiPagareTerms,
+  ensureOverCuotaLateFees,
+} from "@/lib/land/ensure-pagare";
 import { planCurrency } from "@/lib/land/pagare-terms";
 import {
   contractPriceUsd,
@@ -121,6 +124,7 @@ export async function getDisplayFx(currency: DisplayCurrency): Promise<number> {
 
 export async function getPortfolioDashboard(): Promise<DashboardKpis> {
   await ensureBerchattiPagareTerms();
+  await ensureOverCuotaLateFees();
   const config = await db.query.userConfig.findFirst();
   const displayCurrency = config?.displayCurrency ?? "USD";
   const fxToDisplay = await getDisplayFx(displayCurrency);

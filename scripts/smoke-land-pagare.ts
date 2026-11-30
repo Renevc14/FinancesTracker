@@ -5,6 +5,7 @@ import {
   PAGARE_LOTS,
   buildPagarePlan,
   roundMoney,
+  existingInstallmentsToSplit,
   splitInstallmentAndLateFee,
   surplusOverCuota,
 } from "../src/lib/land/pagare-terms";
@@ -94,6 +95,74 @@ assert.deepEqual(splitInstallmentAndLateFee(2000, 2793.79), {
   installment: 2000,
   lateFee: 0,
 });
+assert.deepEqual(
+  existingInstallmentsToSplit(
+    [
+      {
+        id: "a",
+        concept: "installment",
+        installmentNumber: 1,
+        amountLocal: 2800,
+        localCurrency: "BOB",
+      },
+    ],
+    2793.79,
+  ),
+  [
+    {
+      id: "a",
+      installment: 2793.79,
+      lateFee: 6.21,
+      installmentNumber: 1,
+      recastFromInitial: false,
+    },
+  ],
+);
+assert.equal(
+  existingInstallmentsToSplit(
+    [
+      {
+        id: "a",
+        concept: "installment",
+        installmentNumber: 1,
+        amountLocal: 2793.79,
+        localCurrency: "BOB",
+      },
+      {
+        id: "b",
+        concept: "late_fee",
+        installmentNumber: 1,
+        amountLocal: 6.21,
+        localCurrency: "BOB",
+      },
+    ],
+    2793.79,
+  ).length,
+  0,
+);
+assert.deepEqual(
+  existingInstallmentsToSplit(
+    [
+      {
+        id: "c",
+        concept: "initial",
+        installmentNumber: null,
+        amountLocal: 2800,
+        localCurrency: "BOB",
+      },
+    ],
+    2793.79,
+  ),
+  [
+    {
+      id: "c",
+      installment: 2793.79,
+      lateFee: 6.21,
+      installmentNumber: 1,
+      recastFromInitial: true,
+    },
+  ],
+);
 
 assert.equal(isLandPrincipalConcept("installment"), true);
 assert.equal(isLandPrincipalConcept("late_fee"), false);

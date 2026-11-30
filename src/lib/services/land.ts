@@ -9,7 +9,10 @@ import {
   type LandPayment,
   isLandPrincipalConcept,
 } from "@/lib/db/schema";
-import { ensureBerchattiPagareTerms } from "@/lib/land/ensure-pagare";
+import {
+  ensureBerchattiPagareTerms,
+  ensureOverCuotaLateFees,
+} from "@/lib/land/ensure-pagare";
 import type {
   LandPaymentFormValues,
   LandPaymentUpdateValues,
@@ -47,6 +50,7 @@ export type LandLotDetail = {
 
 export async function listLandLots(): Promise<LandLotDetail[]> {
   await ensureBerchattiPagareTerms();
+  await ensureOverCuotaLateFees();
   const contracts = await db
     .select()
     .from(landContracts)

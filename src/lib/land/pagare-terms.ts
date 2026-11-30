@@ -77,6 +77,63 @@ export function splitInstallmentAndLateFee(
   return { installment: roundMoney(cuotaBob), lateFee };
 }
 
+export type ExistingPaymentForSplit = {
+  id: string;
+  concept: string;
+  installmentNumber: number | null;
+  amountLocal: number;
+  localCurrency: string;
+};
+
+/** Already-saved BOB cuotas whose amount includes mora. Idempotent if a late_fee row exists. */
+export function existingInstallmentsToSplit(
+  rows: ExistingPaymentForSplit[],
+  cuotaBob: number,
+): Array<{
+  id: string;
+  installment: number;
+  lateFee: number;
+  installmentNumber: number | null;
+  recastFromInitial: boolean;
+}> {
+  const lateFeeNums = new Set(
+    rows
+      .filter((r) => r.concept === "late_fee" && r.installmentNumber != null)
+      .map((r) => r.installmentNumber as number),
+  );
+  const out: Array<{
+    id: string;
+    installment: number;
+    lateFee: number;
+    installmentNumber: number | null;
+    recastFromInitial: boolean;
+  }> = [];
+  for (const row of rows) {
+    if (row.localCurrency.toUpperCase() !== "BOB") continue;
+    const recastFromInitial =
+      row.concept === "initial" &&
+      row.amountLocal >= cuotaBob * 0.9 &&
+      row.amountLocal <= cuotaBob + 150;
+    if (row.concept !== "installment" && !recastFromInitial) continue;
+    const n = row.installmentNumber ?? (recastFromInitial ? 1 : null);
+    if (n != null && lateFeeNums.has(n)) continue;
+    const { installment, lateFee } = splitInstallmentAndLateFee(
+      row.amountLocal,
+      cuotaBob,
+    );
+    if (lateFee <= 0) continue;
+    out.push({
+      id: row.id,
+      installment,
+      lateFee,
+      installmentNumber: n,
+      recastFromInitial,
+    });
+    if (n != null) lateFeeNums.add(n);
+  }
+  return out;
+}
+
 export function buildPagarePlan(lot: PagareLotTerms): LandPaymentPlan {
   const initialAmount = roundMoney(lot.priceLocalBob * PAGARE_SPLIT.initialPct);
   const installmentsTotal = roundMoney(
