@@ -10,14 +10,14 @@ import {
 } from "@/lib/actions";
 import type { Asset, LandConcept, LandPayment } from "@/lib/db/schema";
 import { landConcepts } from "@/lib/db/schema";
-import { LATE_FEE_BOB_PER_DAY, lateFeeBob } from "@/lib/land/pagare-terms";
+import { surplusOverCuota } from "@/lib/land/pagare-terms";
 import { formatMoney, localISODate } from "@/lib/utils";
 
 const CONCEPT_LABELS: Record<string, string> = {
   reservation: "Reservation",
   initial: "Down payment",
   installment: "Installment",
-  balloon: "Balloon",
+  balloon: "Balance at completion",
   late_fee: "Late fee",
   tax: "IT",
   notary: "Notary",
@@ -30,6 +30,7 @@ export function LandPaymentForm({
   defaultFx = "12.3",
   defaultAmount,
   defaultCurrency = "BOB",
+  cuotaByLandId,
   payment,
 }: {
   lands: Asset[];
@@ -37,11 +38,15 @@ export function LandPaymentForm({
   defaultFx?: string;
   defaultAmount?: string;
   defaultCurrency?: string;
+  cuotaByLandId?: Record<string, number>;
   payment?: LandPayment;
 }) {
   const router = useRouter();
   const [pending, start] = useTransition();
   const [error, setError] = useState<string | null>(null);
+  const [landId, setLandId] = useState(
+    payment?.landAssetId ?? defaultLandId ?? "",
+  );
   const [concept, setConcept] = useState<LandConcept>(
     payment?.concept ?? "installment",
   );
@@ -64,7 +69,6 @@ export function LandPaymentForm({
     payment?.receiptName ?? null,
   );
   const [date, setDate] = useState(payment?.date ?? localISODate);
-  const [lateDays, setLateDays] = useState("");
 
   const amountLocal = Number(amount) || 0;
   const discountLocal = withDiscount ? Number(discount) || 0 : 0;
@@ -76,10 +80,15 @@ export function LandPaymentForm({
         ? amountLocal / fxRate
         : 0;
   const credited = amountLocal + discountLocal;
-  const daysLate = Number(lateDays) || 0;
-  const lateFeeLocal = lateFeeBob(daysLate);
-  const lateFeeUsd =
-    lateFeeLocal > 0 && fxRate > 0 ? lateFeeLocal / fxRate : 0;
+  const cuota =
+    landId && cuotaByLandId ? cuotaByLandId[landId] : Number(defaultAmount) || 0;
+  const lateFeeLocal =
+    concept === "installment" &&
+    !payment &&
+    currency.toUpperCase() === "BOB" &&
+    cuota > 0
+      ? surplusOverCuota(amountLocal, cuota)
+      : 0;
 
   return (
     <form
@@ -106,7 +115,6 @@ export function LandPaymentForm({
             setFileName(null);
             setConcept("installment");
             setDate(localISODate());
-            setLateDays("");
           }
           setError(null);
           router.push(`/land/${landAssetId}?tab=payments`);
@@ -127,7 +135,8 @@ export function LandPaymentForm({
           name="landAssetId"
           required
           disabled={!!payment}
-          defaultValue={payment?.landAssetId ?? defaultLandId ?? ""}
+          value={payment?.landAssetId ?? landId}
+          onChange={(e) => setLandId(e.target.value)}
         >
           <option value="" disabled>
             Choose…
@@ -183,26 +192,6 @@ export function LandPaymentForm({
         </div>
       )}
 
-      {concept === "installment" && !payment && (
-        <div className="space-y-2">
-          <Label htmlFor="lateDays">Days late</Label>
-          <Input
-            id="lateDays"
-            name="lateDays"
-            type="number"
-            min={0}
-            step={1}
-            value={lateDays}
-            onChange={(e) => setLateDays(e.target.value)}
-            placeholder="0"
-          />
-          <p className="text-[13px] text-[var(--muted)]">
-            Mora is {LATE_FEE_BOB_PER_DAY} Bs per day. Saved as a separate Late
-            fee, not mixed into the installment.
-          </p>
-        </div>
-      )}
-
       <div className="grid grid-cols-2 gap-3">
         <div className="space-y-2">
           <Label htmlFor="amountLocal">Amount</Label>
@@ -229,6 +218,13 @@ export function LandPaymentForm({
           </Select>
         </div>
       </div>
+
+      {concept === "installment" && !payment && cuota > 0 && (
+        <p className="text-[13px] text-[var(--muted)]">
+          Fixed cuota is {formatMoney(cuota, "BOB")}. Anything above that is
+          saved as a late fee and does not reduce the remaining balance.
+        </p>
+      )}
 
       <label className="flex items-center gap-2 text-[15px] text-[var(--ink-soft)]">
         <input
@@ -279,12 +275,13 @@ export function LandPaymentForm({
         <p>
           Cash out:{" "}
           <span className="money font-semibold">
-            {formatMoney(amountUsd + lateFeeUsd, "USD")}
+            {formatMoney(amountUsd, "USD")}
           </span>
         </p>
         {lateFeeLocal > 0 && (
           <p className="mt-1 text-[13px] text-[var(--muted)]">
-            Includes mora {formatMoney(lateFeeLocal, "BOB")} ({daysLate}d)
+            {formatMoney(cuota, "BOB")} cuota ·{" "}
+            {formatMoney(lateFeeLocal, "BOB")} late fee
           </p>
         )}
         {discountLocal > 0 && (

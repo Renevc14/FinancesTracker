@@ -63,7 +63,8 @@ export default async function LandPage() {
                     {lot.paidPct.toFixed(1)}% paid
                   </span>
                   <span className="money text-[var(--ink-soft)]">
-                    {formatMoney(lot.paidUsd, "USD")}
+                    {formatMoney(lot.remainingLocal, lot.contract.priceCurrency)}{" "}
+                    left
                   </span>
                 </div>
                 {lot.currentPricePerM2Local != null && (

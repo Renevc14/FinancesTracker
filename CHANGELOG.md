@@ -9,7 +9,8 @@ versioning follows [Semantic Versioning](https://semver.org/) where practical.
 
 ### Added
 
-- Late fee on lot installments: 1 Bs per day late, recorded separately so it does not reduce remaining principal
+- Lot installments: cash above the fixed cuota is recorded as a late fee (not days late); already-saved cuotas are split the same way on load
+- Lot remaining balance is Bs contract total minus principal; late fees do not count; remainder is due when the project is finished
 - Lot contracts match signed pagarés 50001220 / 50001221 (Korban → Autofast, USD notes due the 18th)
 - Salary changes apply from a chosen month; earlier uninvoiced months keep the previous rate
 - USDC/USDT wallet balances counted in NAV (Spot + Earn + Funding + collateral)
@@ -37,7 +38,7 @@ versioning follows [Semantic Versioning](https://semver.org/) where practical.
 
 ### Changed
 
-- Fixed lot installments to Bs 2,793.79 (M-176-15) and Bs 2,792.02 (M-176-16)
+- Lot contract totals are Bs 251,349.12 (M-176-15) and Bs 251,275.20 (M-176-16); cuotas stay Bs 2,793.79 / 2,792.02
 - Vercel functions run in Frankfurt (`fra1`) so Binance is not geo-blocked; sync uses Binance server time
 - Binance Spot (`myTrades` USDT/USDC) es la fuente de verdad de compras y ventas de criptos del catálogo; el sync sustituye el libro local de esos activos
 - El libro Spot empieza el 1 feb 2026; fills anteriores de Binance se ignoran y se archivan

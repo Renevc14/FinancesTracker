@@ -1,6 +1,8 @@
 import Link from "next/link";
+import { notFound } from "next/navigation";
 import { LandPaymentForm } from "@/components/forms/land-payment-form";
-import { listAssets } from "@/lib/services/snapshot";
+import { getLatestFxRate } from "@/lib/services/fx";
+import { getLandLot } from "@/lib/services/land";
 
 export const dynamic = "force-dynamic";
 
@@ -10,8 +12,9 @@ export default async function NewLandPaymentPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const assets = await listAssets();
-  const lands = assets.filter((a) => a.class === "land");
+  const lot = await getLandLot(id);
+  if (!lot) notFound();
+  const fx = (await getLatestFxRate("USD", "BOB")) ?? 12.3;
 
   return (
     <div className="mx-auto max-w-md space-y-6">
@@ -26,7 +29,16 @@ export default async function NewLandPaymentPage({
           New payment
         </h1>
       </div>
-      <LandPaymentForm lands={lands} defaultLandId={id} />
+      <LandPaymentForm
+        lands={[lot.asset]}
+        defaultLandId={lot.asset.id}
+        defaultFx={String(fx)}
+        defaultAmount={lot.contract.paymentPlan.installmentAmountLocal.toFixed(2)}
+        defaultCurrency={lot.contract.paymentPlan.amountCurrency ?? "BOB"}
+        cuotaByLandId={{
+          [lot.asset.id]: lot.contract.paymentPlan.installmentAmountLocal,
+        }}
+      />
     </div>
   );
 }

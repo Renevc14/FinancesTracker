@@ -9,7 +9,10 @@ import {
   type LandPayment,
   isLandPrincipalConcept,
 } from "@/lib/db/schema";
-import { ensureBerchattiPagareTerms } from "@/lib/land/ensure-pagare";
+import {
+  ensureBerchattiPagareTerms,
+  ensureOverCuotaLateFees,
+} from "@/lib/land/ensure-pagare";
 import type {
   LandPaymentFormValues,
   LandPaymentUpdateValues,
@@ -17,12 +20,13 @@ import type {
 import { saveReceiptFile, assertReceiptFile } from "@/lib/receipts";
 import { getLatestFxRate } from "@/lib/services/fx";
 import { buildSchedule, type ScheduleItem } from "@/lib/land/schedule";
+import { splitInstallmentAndLateFee } from "@/lib/land/pagare-terms";
 import {
   contractPricePerM2Local,
-  contractPriceUsd,
   currentPricePerM2Local,
   landEquityUsd,
   paymentToUsd,
+  remainingContract,
 } from "@/lib/services/land-value";
 import { upsertPriceSnapshot } from "@/lib/services/snapshot";
 import { localISODate } from "@/lib/utils";
@@ -46,6 +50,7 @@ export type LandLotDetail = {
 
 export async function listLandLots(): Promise<LandLotDetail[]> {
   await ensureBerchattiPagareTerms();
+  await ensureOverCuotaLateFees();
   const contracts = await db
     .select()
     .from(landContracts)
@@ -71,19 +76,21 @@ export async function listLandLots(): Promise<LandLotDetail[]> {
       .orderBy(desc(landPayments.date));
 
     const principal = payments.filter((p) => isLandPrincipalConcept(p.concept));
-    const paidLocal = principal.reduce(
-      (s, p) => s + p.amountLocal + (p.discountLocal ?? 0),
-      0,
-    );
-    const paidUsd = principal.reduce((s, p) => s + p.amountUsd, 0);
     const bobPerUsd = latestBobPerUsd || (payments[0]?.fxRate ?? 12);
-    const priceUsd = contractPriceUsd(contract, bobPerUsd);
-    const remainingUsd = Math.max(0, priceUsd - paidUsd);
-    const remainingLocal =
-      contract.paymentPlan.totalPriceUsd != null
-        ? remainingUsd * bobPerUsd
-        : Math.max(0, contract.priceLocal - paidLocal);
-    const paidPct = priceUsd > 0 ? (paidUsd / priceUsd) * 100 : 0;
+    const {
+      paidLocal,
+      paidUsd,
+      remainingLocal,
+      remainingUsd,
+      paidPct,
+    } = remainingContract(
+      {
+        priceLocal: contract.priceLocal,
+        priceCurrency: contract.priceCurrency,
+        principalPayments: principal,
+      },
+      bobPerUsd,
+    );
     const latestPrice = await db.query.priceSnapshots.findFirst({
       where: eq(priceSnapshots.assetId, asset.id),
       orderBy: [desc(priceSnapshots.date)],
@@ -170,6 +177,57 @@ export async function createLandPayment(
     );
   }
 
+  return row;
+}
+
+/** New installment: cash above the fixed cuota is a late fee, not principal. */
+export async function createLandPaymentMaybeSplit(
+  values: LandPaymentFormValues,
+  receipt?: File | null,
+): Promise<LandPayment> {
+  if (
+    values.concept !== "installment" ||
+    values.localCurrency.toUpperCase() !== "BOB"
+  ) {
+    return createLandPayment(values, receipt);
+  }
+
+  const contract = await db.query.landContracts.findFirst({
+    where: and(
+      eq(landContracts.landAssetId, values.landAssetId),
+      isNull(landContracts.deletedAt),
+    ),
+  });
+  const cuota = contract?.paymentPlan.installmentAmountLocal;
+  if (cuota == null) {
+    return createLandPayment(values, receipt);
+  }
+
+  const { installment, lateFee } = splitInstallmentAndLateFee(
+    values.amountLocal,
+    cuota,
+  );
+  if (lateFee <= 0) {
+    return createLandPayment(values, receipt);
+  }
+
+  const row = await createLandPayment(
+    { ...values, amountLocal: installment },
+    receipt,
+  );
+  const surplusNote = `Surplus over cuota Bs ${cuota.toFixed(2)}`;
+  await createLandPayment({
+    date: values.date,
+    landAssetId: values.landAssetId,
+    concept: "late_fee",
+    installmentNumber: values.installmentNumber,
+    amountLocal: lateFee,
+    localCurrency: values.localCurrency,
+    fxRate: values.fxRate,
+    paymentMethod: values.paymentMethod,
+    discountLocal: 0,
+    notes: values.notes ? `${values.notes} · ${surplusNote}` : surplusNote,
+  });
   return row;
 }
 
@@ -268,8 +326,7 @@ export async function cleanupExtraDownPayments(): Promise<{
       continue;
     }
     const target =
-      (lot.contract.paymentPlan.totalPriceUsd ?? lot.contract.priceLocal) *
-      (lot.contract.paymentPlan.initialPct || 0.05);
+      lot.contract.priceLocal * (lot.contract.paymentPlan.initialPct || 0.05);
     const keep = [...initials].sort((a, b) => {
       const da = Math.abs(a.amountLocal - target);
       const db = Math.abs(b.amountLocal - target);

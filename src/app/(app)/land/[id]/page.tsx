@@ -35,6 +35,14 @@ export default async function LandDetailPage({
   const upcoming = lot.schedule.filter(
     (s) => s.status === "upcoming" || s.status === "due",
   );
+  const balloon = lot.schedule.find((s) => s.concept === "balloon");
+  const schedulePreview = [...overdue, ...upcoming.slice(0, 8)];
+  if (
+    balloon &&
+    !schedulePreview.some((s) => s.concept === "balloon")
+  ) {
+    schedulePreview.push(balloon);
+  }
   const nowPerM2 =
     lot.currentPricePerM2Local ?? lot.contractPricePerM2Local;
   const lotNowLocal = nowPerM2 * lot.contract.surfaceM2;
@@ -50,24 +58,21 @@ export default async function LandDetailPage({
         <div className="grid grid-cols-2">
           <Stat
             label="Contract"
-            value={formatMoney(
-              lot.contract.paymentPlan.totalPriceUsd ?? lot.remainingUsd + lot.paidUsd,
-              "USD",
-            )}
+            value={formatMoney(lot.contract.priceLocal, lot.contract.priceCurrency)}
           />
           <Stat
             label="Paid"
-            value={formatMoney(lot.paidUsd, "USD")}
+            value={formatMoney(lot.paidLocal, lot.contract.priceCurrency)}
             border
           />
           <Stat
-            label="Frozen Bs"
-            value={formatMoney(lot.contract.priceLocal, "BOB")}
+            label="Balance"
+            value={formatMoney(lot.remainingLocal, lot.contract.priceCurrency)}
             top
           />
           <Stat
-            label="Balance"
-            value={formatMoney(lot.remainingUsd, "USD")}
+            label="Paid USD"
+            value={formatMoney(lot.paidUsd, "USD")}
             border
             top
           />
@@ -154,6 +159,29 @@ export default async function LandDetailPage({
             lot.contract.paymentPlan.amountCurrency ?? lot.contract.priceCurrency,
           )} · due the 18th`}
         />
+        <Item
+          label="Total"
+          value={formatMoney(
+            lot.contract.priceLocal,
+            lot.contract.priceCurrency,
+          )}
+        />
+        <Item
+          label="Balance at completion"
+          value={
+            lot.contract.paymentPlan.balloonOnCompletion
+              ? `${formatMoney(
+                  lot.contract.paymentPlan.balloonAmountLocal,
+                  lot.contract.paymentPlan.amountCurrency ??
+                    lot.contract.priceCurrency,
+                )} · when the project is finished`
+              : formatMoney(
+                  lot.contract.paymentPlan.balloonAmountLocal,
+                  lot.contract.paymentPlan.amountCurrency ??
+                    lot.contract.priceCurrency,
+                )
+          }
+        />
       </dl>
       {lot.contract.contractClauses &&
         Object.keys(lot.contract.contractClauses).length > 0 && (
@@ -188,6 +216,9 @@ export default async function LandDetailPage({
           defaultFx={String(fx)}
           defaultAmount={lot.contract.paymentPlan.installmentAmountLocal.toFixed(2)}
           defaultCurrency={lot.contract.paymentPlan.amountCurrency ?? "BOB"}
+          cuotaByLandId={{
+            [lot.asset.id]: lot.contract.paymentPlan.installmentAmountLocal,
+          }}
         />
       </div>
       <ul className="ios-group">
@@ -211,7 +242,7 @@ export default async function LandDetailPage({
         </p>
       )}
       <ul className="ios-group">
-        {[...overdue, ...upcoming.slice(0, 8)].map((item) => (
+        {schedulePreview.map((item) => (
           <li
             key={`${item.concept}-${item.installmentNumber ?? item.dueDate}`}
             className="ios-row"
@@ -219,7 +250,7 @@ export default async function LandDetailPage({
             <div>
               <p className="ios-headline">{item.label}</p>
               <p className="text-[13px] text-[var(--muted)]">
-                {formatDate(item.dueDate)}
+                {item.dueLabel ?? (item.dueDate ? formatDate(item.dueDate) : "")}
               </p>
             </div>
             <div className="text-right">

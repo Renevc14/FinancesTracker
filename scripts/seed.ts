@@ -366,7 +366,7 @@ async function main() {
         ...legalClauses,
         endosatario: AUTOFAST_ASSIGNEE,
       }),
-      estimatedValueUsd: plan15.totalPriceUsd,
+      estimatedValueUsd: PAGARE_LOTS["M-176-15"].priceLocalBob / bobPerUsd,
       status: "paying",
     },
     {
@@ -384,7 +384,7 @@ async function main() {
         ...legalClauses,
         endosatario: AUTOFAST_ASSIGNEE,
       }),
-      estimatedValueUsd: plan16.totalPriceUsd,
+      estimatedValueUsd: PAGARE_LOTS["M-176-16"].priceLocalBob / bobPerUsd,
       status: "paying",
     },
   ]);
