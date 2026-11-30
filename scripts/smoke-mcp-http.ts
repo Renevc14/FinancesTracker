@@ -53,6 +53,10 @@ async function main() {
     "get_lot_status",
     "get_lot_payments",
     "get_loans",
+    "get_savings_rate",
+    "get_fire_projection",
+    "get_monthly_snapshot",
+    "get_pending_alerts",
   ]) {
     assert.ok(names.includes(expected), `missing ${expected}; have ${names.join(",")}`);
   }

@@ -4,11 +4,13 @@ import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { Chevron } from "@/components/ui/chevron";
 import { db } from "@/lib/db";
 import { parseTheme } from "@/lib/theme";
+import { getMcpConnectorStatus } from "@/lib/mcp/token-status";
 
 export const dynamic = "force-dynamic";
 
 export default async function SettingsPage() {
   const config = await db.query.userConfig.findFirst();
+  const mcp = await getMcpConnectorStatus();
 
   return (
     <div className="space-y-8">
@@ -42,9 +44,21 @@ export default async function SettingsPage() {
         </dl>
       </section>
 
+      {mcp.rotationDue || !mcp.configured ? (
+        <section className="ios-group p-4">
+          <p className="text-[15px] font-semibold text-[var(--warn)]">
+            {mcp.configured ? "MCP token rotation due" : "MCP token not set"}
+          </p>
+          <p className="mt-1 text-[13px] text-[var(--muted)]">
+            Open MCP under Catalog. Never paste the secret in chat or screenshots.
+          </p>
+        </section>
+      ) : null}
+
       <section className="space-y-2">
         <p className="ios-section-label">Catalog</p>
         <ul className="ios-group">
+          <SettingsLink href="/settings/mcp" label="MCP" />
           <SettingsLink href="/settings/income" label="Salary" />
           <SettingsLink href="/settings/assets" label="Assets" />
           <SettingsLink href="/settings/fx" label="FX" />

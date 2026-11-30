@@ -36,7 +36,7 @@ Single-user wealth tracker. One authenticated owner. No multi-tenancy, billing, 
 | `src/lib/validators.ts` | Zod schemas |
 | `src/lib/db/schema.ts` | Tables and relations |
 | `src/lib/services/*` | Read models: dashboard, land, personal loans, savings |
-| `src/lib/mcp/` | Read-only MCP tools (`/api/mcp`). Phase 2: summary, allocation, holdings, txs, lots, loans |
+| `src/lib/mcp/` | Read-only MCP tools (`/api/mcp`): summary through alerts. Settings → MCP for token rotation stamp |
 | `src/lib/exchanges/binance.ts` | Signed Binance client (server time, 451, myTrades, Earn) |
 | `src/lib/exchanges/sync-manager.ts` | Sync jobs, wallets, recon, Accept API |
 | `src/lib/imports/*` | Broker CSV contracts, parsers, dedupe (UI upload not wired) |
