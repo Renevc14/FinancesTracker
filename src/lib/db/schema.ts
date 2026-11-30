@@ -81,6 +81,11 @@ export type FxSource = (typeof fxSources)[number];
 export const displayCurrencies = ["USD", "EUR", "BOB"] as const;
 export type DisplayCurrency = (typeof displayCurrencies)[number];
 
+/** JSON blob on user_config. Dates are ISO `YYYY-MM-DD`. */
+export type NotificationPreferences = {
+  mcpTokenRotatedAt?: string;
+};
+
 const timestamps = {
   createdAt: text("created_at")
     .notNull()
@@ -335,7 +340,7 @@ export const userConfig = sqliteTable("user_config", {
   theme: text("theme").$type<"light" | "dark">().notNull().default("light"),
   monthlySalaryUsd: real("monthly_salary_usd").notNull().default(2060),
   notificationPreferences: text("notification_preferences", { mode: "json" })
-    .$type<Record<string, boolean>>()
+    .$type<NotificationPreferences>()
     .default({}),
   updatedAt: text("updated_at")
     .notNull()

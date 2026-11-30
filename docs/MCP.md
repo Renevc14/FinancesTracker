@@ -1,4 +1,4 @@
-# Folio MCP (Phase 2)
+# Folio MCP
 
 Read-only Model Context Protocol endpoint so Claude can query the same numbers as Folio.
 
@@ -7,7 +7,7 @@ Read-only Model Context Protocol endpoint so Claude can query the same numbers a
 | **URL** | `https://finances-tracker-eight.vercel.app/api/mcp` |
 | **Transport** | Streamable HTTP (JSON, stateless) |
 | **Auth** | `MCP_TOKEN` env var |
-| **Tools** | summary, allocation, holdings, transactions, lot status, lot payments, loans |
+| **In-app** | Settings → MCP (status, prefix, rotation stamp — never the secret) |
 
 This is **not** a second ledger. Tools wrap existing services. Writes are out of scope.
 
@@ -20,7 +20,7 @@ Prefer **Request headers** in claude.ai:
 - Header name: `authorization`
 - Header value: `Bearer mcp_live_…` (include the word `Bearer` and a space)
 
-The server also accepts `?token=mcp_live_…` as a fallback. **Do not screenshot the URL if it contains the token.** Anyone with it can read the portfolio. Rotate `MCP_TOKEN` in Vercel Production and redeploy if it leaks.
+The server also accepts `?token=mcp_live_…` as a fallback. **Do not screenshot the URL if it contains the token.** Rotate `MCP_TOKEN` in Vercel Production, redeploy, update the connector header, then stamp Settings → MCP.
 
 ## Tools
 
@@ -33,8 +33,10 @@ The server also accepts `?token=mcp_live_…` as a fallback. **Do not screenshot
 | `get_lot_status` | Bs totals, cuotas, next payment. `balloon.date` is always null. |
 | `get_lot_payments` | Payment log including `late_fee` (mora does not reduce principal). |
 | `get_loans` | People (off-balance) + Binance debt (already in NAV). No due date / interest in DB. |
-
-Not in this phase: savings rate, FIRE, monthly snapshots, alerts, token UI.
+| `get_savings_rate` | Same invested/salary as Home. Lots+mora included by default. |
+| `get_fire_projection` | Settings monthly contribution, not trailing 6 months. 5 / 7 / 10 %. |
+| `get_monthly_snapshot` | Frozen month from Settings → Snapshots. |
+| `get_pending_alerts` | Cuota ≤14d, sync/drift, Modelo 720 ≥80%, MCP token rotation. |
 
 ## Local smoke
 

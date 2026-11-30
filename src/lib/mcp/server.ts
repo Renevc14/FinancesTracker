@@ -35,9 +35,29 @@ import {
   LOANS_DESCRIPTION,
   loansInputSchema,
 } from "@/lib/mcp/tools/loans-map";
+import { getSavingsRate } from "@/lib/mcp/tools/savings";
+import {
+  SAVINGS_DESCRIPTION,
+  savingsInputSchema,
+} from "@/lib/mcp/tools/savings-map";
+import { getFireProjectionMcp } from "@/lib/mcp/tools/fire";
+import {
+  FIRE_DESCRIPTION,
+  fireInputSchema,
+} from "@/lib/mcp/tools/fire-map";
+import { getMonthlySnapshot } from "@/lib/mcp/tools/snapshots";
+import {
+  SNAPSHOT_DESCRIPTION,
+  snapshotInputSchema,
+} from "@/lib/mcp/tools/snapshots-map";
+import { getPendingAlerts } from "@/lib/mcp/tools/alerts";
+import {
+  ALERTS_DESCRIPTION,
+  alertsInputSchema,
+} from "@/lib/mcp/tools/alerts-map";
 
 export const MCP_SERVER_NAME = "folio";
-export const MCP_SERVER_VERSION = "0.2.0";
+export const MCP_SERVER_VERSION = "0.3.0";
 
 export function createFolioMcpServer(tokenPrefix: string): McpServer {
   const server = new McpServer(
@@ -134,6 +154,54 @@ export function createFolioMcpServer(tokenPrefix: string): McpServer {
       inputSchema: loansInputSchema,
     },
     () => getLoans(),
+  );
+
+  registerJsonTool(
+    server,
+    tokenPrefix,
+    {
+      name: "get_savings_rate",
+      title: "Savings rate",
+      description: SAVINGS_DESCRIPTION,
+      inputSchema: savingsInputSchema,
+    },
+    (args) => getSavingsRate(args),
+  );
+
+  registerJsonTool(
+    server,
+    tokenPrefix,
+    {
+      name: "get_fire_projection",
+      title: "FIRE projection",
+      description: FIRE_DESCRIPTION,
+      inputSchema: fireInputSchema,
+    },
+    (args) => getFireProjectionMcp(args),
+  );
+
+  registerJsonTool(
+    server,
+    tokenPrefix,
+    {
+      name: "get_monthly_snapshot",
+      title: "Monthly snapshot",
+      description: SNAPSHOT_DESCRIPTION,
+      inputSchema: snapshotInputSchema,
+    },
+    (args) => getMonthlySnapshot(args),
+  );
+
+  registerJsonTool(
+    server,
+    tokenPrefix,
+    {
+      name: "get_pending_alerts",
+      title: "Pending alerts",
+      description: ALERTS_DESCRIPTION,
+      inputSchema: alertsInputSchema,
+    },
+    () => getPendingAlerts(),
   );
 
   return server;

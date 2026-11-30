@@ -36,6 +36,8 @@ import {
   upsertPriceSnapshot,
 } from "@/lib/services/snapshot";
 import { parseTheme, THEME_COOKIE, type Theme } from "@/lib/theme";
+import { localISODate } from "@/lib/utils";
+import type { NotificationPreferences } from "@/lib/db/schema";
 
 export type ActionResult<T = void> =
   | { ok: true; data: T }
@@ -620,5 +622,23 @@ export async function reopenPersonalLoanAction(id: string): Promise<ActionResult
 export async function deletePersonalLoanAction(id: string): Promise<ActionResult> {
   await deletePersonalLoan(id);
   revalidatePath("/loans");
+  return { ok: true, data: undefined };
+}
+
+export async function markMcpTokenRotatedAction(): Promise<ActionResult> {
+  const config = await db.query.userConfig.findFirst();
+  const prefs: NotificationPreferences = {
+    ...(config?.notificationPreferences ?? {}),
+    mcpTokenRotatedAt: localISODate(),
+  };
+  await db
+    .update(userConfig)
+    .set({
+      notificationPreferences: prefs,
+      updatedAt: new Date().toISOString(),
+    })
+    .where(eq(userConfig.id, "default"));
+  revalidatePath("/settings");
+  revalidatePath("/settings/mcp");
   return { ok: true, data: undefined };
 }

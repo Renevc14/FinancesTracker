@@ -12,7 +12,7 @@ export type FireProjection = {
   requiredMonthly: number | null;
 };
 
-function yearsToGoal(
+export function yearsToFireGoal(
   current: number,
   target: number,
   monthly: number,
@@ -40,13 +40,13 @@ export async function getFireProjection(): Promise<FireProjection> {
   const expectedReturn = config?.fireExpectedReturn ?? 0.07;
   const monthlyContribution = config?.fireExpectedContribution ?? 2000;
 
-  const yearsToTarget = yearsToGoal(
+  const yearsToTarget = yearsToFireGoal(
     currentUsd,
     targetUsd,
     monthlyContribution,
     expectedReturn,
   );
-  const coastYears = yearsToGoal(currentUsd, targetUsd, 0, expectedReturn);
+  const coastYears = yearsToFireGoal(currentUsd, targetUsd, 0, expectedReturn);
 
   let requiredMonthly: number | null = null;
   if (config?.fireTargetDate) {
