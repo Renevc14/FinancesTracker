@@ -23,6 +23,7 @@ cp .env.example .env.local
 | `AUTH_TRUST_HOST` | prod | `true` | Required on Vercel |
 | `AUTH_URL` | prod | `https://….vercel.app` | Canonical origin |
 | `CRON_SECRET` | prod | random 32+ bytes | Vercel Cron sends `Authorization: Bearer …` |
+| `MCP_TOKEN` | prod (MCP) | `mcp_live_` + 64 hex chars | Bearer or `?token=` for `/api/mcp`. See [MCP.md](./MCP.md). |
 | `NEXT_PUBLIC_APP_NAME` | no | `Folio` | Exposed to browser |
 
 ## Generating AUTH_SECRET

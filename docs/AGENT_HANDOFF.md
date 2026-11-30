@@ -116,6 +116,7 @@ Client: `src/lib/exchanges/binance.ts`. Manager: `src/lib/exchanges/sync-manager
 - Binance Spot/Earn/Funding/loans/rewards; USDC/USDT in NAV from wallets
 - Personal loans off-balance; Binance debt on `/loans`
 - PWA, Docker Compose, Vercel+Turso production
+- Read-only MCP at `/api/mcp` (Phase 1: `get_portfolio_summary`). Auth: `MCP_TOKEN` as `Authorization: Bearer` or `?token=` (query is a claude.ai workaround). Docs: `docs/MCP.md`.
 
 ## Do next (unless user says otherwise)
 
