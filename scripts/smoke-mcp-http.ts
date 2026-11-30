@@ -44,8 +44,18 @@ async function main() {
   await client.connect(transport);
 
   const tools = await client.listTools();
-  const names = tools.tools.map((t) => t.name);
-  assert.ok(names.includes("get_portfolio_summary"), `tools=${names.join(",")}`);
+  const names = tools.tools.map((t) => t.name).sort();
+  for (const expected of [
+    "get_portfolio_summary",
+    "get_allocation",
+    "get_holdings",
+    "get_recent_transactions",
+    "get_lot_status",
+    "get_lot_payments",
+    "get_loans",
+  ]) {
+    assert.ok(names.includes(expected), `missing ${expected}; have ${names.join(",")}`);
+  }
 
   const result = await client.callTool({
     name: "get_portfolio_summary",
