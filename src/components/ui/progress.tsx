@@ -16,7 +16,7 @@ export function Progress({
       )}
     >
       <div
-        className="h-full rounded-full bg-[var(--accent)] transition-all duration-500"
+        className="h-full rounded-full bg-[var(--accent)] transition-[width] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)]"
         style={{ width: `${clamped}%` }}
       />
     </div>

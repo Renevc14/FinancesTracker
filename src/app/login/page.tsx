@@ -4,6 +4,7 @@ import { Suspense, useActionState } from "react";
 import { useSearchParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Input, Label } from "@/components/ui/input";
+import { Skeleton } from "@/components/ui/skeleton";
 import { APP_NAME } from "@/lib/brand";
 import { loginAction, type LoginState } from "@/lib/login-action";
 
@@ -57,7 +58,7 @@ function LoginForm() {
           {state.error}
         </p>
       )}
-      <Button type="submit" className="w-full" size="lg" disabled={pending}>
+      <Button type="submit" className="w-full" size="lg" loading={pending}>
         {pending ? "Signing in…" : "Continue"}
       </Button>
     </form>
@@ -75,9 +76,13 @@ export default function LoginPage() {
         <div className="ios-group p-5 shadow-sm">
           <Suspense
             fallback={
-              <p className="text-center text-[15px] text-[var(--muted)]">
-                Loading…
-              </p>
+              <div className="space-y-4" aria-busy="true" aria-label="Loading">
+                <Skeleton className="h-3 w-16" />
+                <Skeleton className="h-12 w-full rounded-[var(--radius)]" />
+                <Skeleton className="h-3 w-16" />
+                <Skeleton className="h-12 w-full rounded-[var(--radius)]" />
+                <Skeleton className="h-14 w-full rounded-[var(--radius-lg)]" />
+              </div>
             }
           >
             <LoginForm />

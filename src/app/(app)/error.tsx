@@ -15,7 +15,7 @@ export default function AppError({
   }, [error]);
 
   return (
-    <div className="flex min-h-[50vh] flex-col items-center justify-center gap-4 px-6 text-center">
+    <div className="page-enter flex min-h-[50vh] flex-col items-center justify-center gap-4 px-6 text-center">
       <p className="ios-title">Something went wrong</p>
       {error.message ? (
         <p className="max-w-sm text-[13px] leading-snug text-[var(--muted)]">

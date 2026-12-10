@@ -14,7 +14,7 @@ export function RefreshMarketsButton() {
       size="sm"
       variant="ghost"
       className="-ml-2 h-8 px-2 text-[15px] font-medium"
-      disabled={pending}
+      loading={pending}
       onClick={() =>
         start(async () => {
           await refreshMarketsAction();

@@ -7,12 +7,9 @@ versioning follows [Semantic Versioning](https://semver.org/) where practical.
 
 ## [Unreleased]
 
-### Fixed
-
-- Frozen lots: USD P/L is salary dollars spent vs contract USD retired (12 Bs/USD). Paying Bs at a higher parallel FX is a gain, not a loss. Mora stays a separate Bs cash-out and is not mixed into that number.
-
 ### Added
 
+- Loading skeletons on Home, Activity, Lots, Loans, Settings, login, and forms; page enter motion; a thin nav progress bar; softer press states
 - Lot installments: cash above the fixed cuota is recorded as a late fee (not days late); already-saved cuotas are split the same way on load
 - Lot remaining balance is Bs contract total minus principal; late fees do not count; remainder is due when the project is finished
 - Lot contracts are frozen at USD 88/m² (Bs 1,056/m²); “vs contract” does not revalue that mark at live FX
@@ -40,6 +37,10 @@ versioning follows [Semantic Versioning](https://semver.org/) where practical.
 - Menú Préstamos: lo prestado (fuera de patrimonio) y deudas Binance; Fotos pasa a Ajustes
 - Earn filter on Activity (off by default); UI in English; product name Folio
 - Project documentation set: Architecture, Agent handoff, Environment, Deployment, Contributing, Security
+
+### Fixed
+
+- Frozen lots: USD P/L is salary dollars spent vs contract USD retired (12 Bs/USD). Paying Bs at a higher parallel FX is a gain, not a loss. Mora stays a separate Bs cash-out and is not mixed into that number.
 
 ### Changed
 
