@@ -14,7 +14,7 @@ export function RunSyncButton({ credentialId }: { credentialId: string }) {
       <Button
         type="button"
         size="sm"
-        disabled={pending}
+        loading={pending}
         onClick={() =>
           start(async () => {
             setError(null);

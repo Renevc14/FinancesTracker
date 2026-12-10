@@ -35,7 +35,7 @@ export function LandTabs({
             aria-selected={tab === t.id}
             onClick={() => setTab(t.id)}
             className={cn(
-              "ios-pressable min-h-8 flex-1 rounded-full px-1.5 text-[13px] font-semibold tracking-tight",
+              "ios-pressable min-h-8 flex-1 rounded-full px-1.5 text-[13px] font-semibold tracking-tight transition-colors duration-200",
               tab === t.id
                 ? "bg-[var(--surface)] text-[var(--ink)] shadow-[0_0.5px_1px_rgba(0,0,0,0.12)]"
                 : "text-[var(--muted)]",
@@ -45,7 +45,7 @@ export function LandTabs({
           </button>
         ))}
       </div>
-      <div role="tabpanel" className="animate-fade-in">
+      <div key={tab} role="tabpanel" className="animate-fade-in">
         {panels[tab]}
       </div>
     </div>

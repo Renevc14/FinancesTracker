@@ -27,7 +27,8 @@ export function CurrencyToggle({ current }: { current: DisplayCurrency }) {
             })
           }
           className={cn(
-            "h-6 min-w-[38px] rounded-full px-2.5 text-[12px] font-semibold leading-none tracking-tight transition-all",
+            "h-6 min-w-[38px] rounded-full px-2.5 text-[12px] font-semibold leading-none tracking-tight transition-all duration-200",
+            pending && "opacity-70",
             current === c
               ? "bg-[var(--surface)] text-[var(--ink)] shadow-[0_0.5px_1px_rgba(0,0,0,0.12)]"
               : "text-[var(--muted)]",

@@ -1,6 +1,7 @@
 "use client";
 
 import { useSyncExternalStore, type ReactNode } from "react";
+import { cn } from "@/lib/utils";
 
 const subscribe = () => () => {};
 
@@ -13,6 +14,13 @@ export function ClientOnlyChart({
   children: ReactNode;
 }) {
   const mounted = useSyncExternalStore(subscribe, () => true, () => false);
-  if (!mounted) return <div className={className} />;
+  if (!mounted) {
+    return (
+      <div
+        className={cn("skeleton rounded-[var(--radius-lg)]", className)}
+        aria-hidden
+      />
+    );
+  }
   return <>{children}</>;
 }

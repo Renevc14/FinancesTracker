@@ -136,7 +136,7 @@ function HoldingItem({
             size={18}
             strokeWidth={2}
             className={cn(
-              "text-[var(--muted-2)] transition-transform",
+              "text-[var(--muted-2)] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]",
               open && "rotate-180",
             )}
           />
@@ -159,51 +159,63 @@ function HoldingItem({
       ) : (
         row
       )}
-      {expandable && open ? (
-        <ul className="border-t border-[var(--separator)] bg-[var(--surface-2)] px-4 py-1">
-          {holding.wallets.map((w) => (
-            <li
-              key={w.key}
-              className="flex min-h-11 items-center justify-between gap-3"
-            >
-              <div>
-                <p className="text-[15px]">{w.label}</p>
-                {w.hint ? (
-                  <p className="text-[12px] text-[var(--muted)]">{w.hint}</p>
-                ) : null}
-              </div>
-              <div className="text-right">
-                <p className="money text-[15px] tabular-nums">
-                  {formatQuantity(w.quantity)}
-                </p>
-                {holding.priceUsd != null ? (
-                  <p className="money text-[12px] text-[var(--muted)]">
-                    {money(w.quantity * holding.priceUsd)}
+      {expandable ? (
+        <div
+          className={cn(
+            "grid transition-[grid-template-rows] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]",
+            open ? "grid-rows-[1fr]" : "grid-rows-[0fr]",
+          )}
+        >
+          <ul
+            className={cn(
+              "overflow-hidden bg-[var(--surface-2)] px-4",
+              open ? "border-t border-[var(--separator)] py-1" : "py-0",
+            )}
+          >
+            {holding.wallets.map((w) => (
+              <li
+                key={w.key}
+                className="flex min-h-11 items-center justify-between gap-3"
+              >
+                <div>
+                  <p className="text-[15px]">{w.label}</p>
+                  {w.hint ? (
+                    <p className="text-[12px] text-[var(--muted)]">{w.hint}</p>
+                  ) : null}
+                </div>
+                <div className="text-right">
+                  <p className="money text-[15px] tabular-nums">
+                    {formatQuantity(w.quantity)}
                   </p>
-                ) : null}
-              </div>
-            </li>
-          ))}
-          {avgCost != null ? (
+                  {holding.priceUsd != null ? (
+                    <p className="money text-[12px] text-[var(--muted)]">
+                      {money(w.quantity * holding.priceUsd)}
+                    </p>
+                  ) : null}
+                </div>
+              </li>
+            ))}
+            {avgCost != null ? (
+              <li className="flex min-h-10 items-center justify-between gap-3 text-[13px] text-[var(--muted)]">
+                <span>Avg cost</span>
+                <span className="money">{formatMoney(avgCost, "USD")}</span>
+              </li>
+            ) : null}
             <li className="flex min-h-10 items-center justify-between gap-3 text-[13px] text-[var(--muted)]">
-              <span>Avg cost</span>
-              <span className="money">{formatMoney(avgCost, "USD")}</span>
+              <span>Return</span>
+              <span
+                className={cn(
+                  "tabular-nums",
+                  holding.pnlPct >= 0
+                    ? "text-[var(--positive)]"
+                    : "text-[var(--negative)]",
+                )}
+              >
+                {formatPct(holding.pnlPct)}
+              </span>
             </li>
-          ) : null}
-          <li className="flex min-h-10 items-center justify-between gap-3 text-[13px] text-[var(--muted)]">
-            <span>Return</span>
-            <span
-              className={cn(
-                "tabular-nums",
-                holding.pnlPct >= 0
-                  ? "text-[var(--positive)]"
-                  : "text-[var(--negative)]",
-              )}
-            >
-              {formatPct(holding.pnlPct)}
-            </span>
-          </li>
-        </ul>
+          </ul>
+        </div>
       ) : null}
     </li>
   );
