@@ -145,3 +145,33 @@ export function landEquityUsd(input: {
   if (input.estimatedValueUsd == null) return input.paidUsd;
   return Math.max(0, input.estimatedValueUsd - input.remainingUsd);
 }
+
+/** Principal paid in the frozen USD series (Bs × frozen total / contract Bs). */
+export function frozenPrincipalUsd(input: {
+  paidLocal: number;
+  priceLocal: number;
+  frozenUsd: number;
+}): number {
+  if (input.priceLocal <= 0) return 0;
+  return input.paidLocal * (input.frozenUsd / input.priceLocal);
+}
+
+/**
+ * USD P/L of a lot vs dollars actually spent on principal (not mora).
+ *
+ * Salary is USD; the debt is frozen Bs at 12 Bs/USD. Paying that Bs at a
+ * higher parallel FX (e.g. 12.3) retires more contract-USD than it costs in
+ * salary-USD — a gain, not a loss. Late fees are extra Bs and must stay out
+ * of `principalPaidUsd`.
+ *
+ * While the mark is 88 USD/m² this gap is only FX. After a live mark it also
+ * includes land appreciation.
+ */
+export function landUnrealizedPnlUsd(input: {
+  equityUsd: number;
+  principalPaidUsd: number;
+  estimatedValueUsd: number | null;
+}): number {
+  if (input.estimatedValueUsd == null) return 0;
+  return input.equityUsd - input.principalPaidUsd;
+}

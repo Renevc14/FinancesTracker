@@ -48,7 +48,7 @@ Single-user wealth tracker. One authenticated owner. No multi-tenancy, billing, 
 
 - **Assets** — catalog (crypto, stock, stable, etc.)
 - **Transactions** — buys/sells/transfers with optional import provenance
-- **Land contracts + payments** — Berchatti M-176-15/16; Bs contract totals with billed cuotas; frozen at USD 88/m²; USD pagarés (Korban → Autofast) as the 36 notes; remainder due at project completion; late fees cash-out only; current Bs/m² for mark-to-market
+- **Land contracts + payments** — Berchatti M-176-15/16; Bs contract totals with billed cuotas; frozen at USD 88/m²; USD pagarés (Korban → Autofast) as the 36 notes; remainder due at project completion; late fees cash-out only in Bs; USD P/L vs salary dollars spent (parallel FX vs contract 12 Bs/USD is a gain when parallel > 12); current Bs/m² for mark-to-market
 - **FX rates** — currency conversion history
 - **Price snapshots** — asset prices at a point in time
 - **Monthly snapshots** — frozen portfolio valuation (UI under Ajustes → Fotos)

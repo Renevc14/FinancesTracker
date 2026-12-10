@@ -38,6 +38,7 @@ function HoldingItem({
 }) {
   const [open, setOpen] = useState(false);
   const expandable = holding.wallets.length > 0;
+  const lateFees = holding.lateFeeLocal ?? 0;
   const staticNote =
     holding.class === "land"
       ? Math.abs(holding.pnlUsd) < 0.5
@@ -114,10 +115,19 @@ function HoldingItem({
                 >
                   {holding.pnlUsd >= 0 ? "+ " : "− "}
                   {money(Math.abs(holding.pnlUsd))}
+                  {holding.frozenMark ? " FX" : ""}
                 </p>
-              ) : (
+              ) : null}
+              {holding.class === "land" && lateFees >= 0.01 ? (
+                <p className="text-[13px] text-[var(--muted)]">
+                  {formatMoney(lateFees, "BOB")} late fees
+                </p>
+              ) : null}
+              {staticNote != null &&
+              !(holding.class === "land" &&
+                (Math.abs(holding.pnlUsd) >= 0.5 || lateFees >= 0.01)) ? (
                 <p className="text-[13px] text-[var(--muted)]">{staticNote}</p>
-              )}
+              ) : null}
             </>
           )}
         </div>

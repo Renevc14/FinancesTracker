@@ -57,7 +57,7 @@ Production login is **not** the `.env.example` password.
 
 - **BTC/ETH/SOL (catalog crypto):** Spot `myTrades` is source of truth from **2026-02-01**. Non-`binance_api` buys/sells for an asset are soft-deleted only after at least one in-range API fill lands.
 - **USDC/USDT (stables):** live **wallet snapshot** (Spot + Earn + Funding + collateral) after sync. They are included in Home NAV and Allocation. Ledger trades for stables are not required.
-- **Lots:** cost line = paid; **value** = current Bs/m² when set (lot value − unpaid remainder). Remaining balance stays in committed.
+- **Lots:** cost line = principal actually spent in payment-FX USD (salary dollars). **value** = frozen contract USD retired (Bs ÷ 12) while the mark is 88 USD/m², else lot value − unpaid remainder. Paying frozen Bs at parallel 12.3 vs contract 12 is an FX **gain** in USD, not a loss. Late fees are extra Bs, not P/L. Remaining balance stays in committed.
 - **Cash:** last bank snapshot.
 - **Binance loan debt** subtracted from NAV; collateral counted in wallets.
 - **Personal loans (lent):** off-balance — never in NAV, allocation, history, or savings ratio.

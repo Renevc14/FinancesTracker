@@ -120,16 +120,22 @@ export default async function DashboardPage() {
               {money(dash.landEquityUsd)}
             </p>
           </div>
-          {Math.abs(dash.landEquityUsd - dash.landPaidUsd) >= 0.5 && (
+          {dash.landLateFeeLocal >= 0.01 && (
+            <p className="text-[13px] text-[var(--muted)]">
+              {formatMoney(dash.landLateFeeLocal, "BOB")} late fees (not principal)
+            </p>
+          )}
+          {Math.abs(dash.landEquityUsd - dash.landSpentUsd) >= 0.5 && (
             <p
               className={`text-[13px] ${
-                dash.landEquityUsd >= dash.landPaidUsd
+                dash.landEquityUsd >= dash.landSpentUsd
                   ? "text-[var(--positive)]"
                   : "text-[var(--negative)]"
               }`}
             >
-              {dash.landEquityUsd >= dash.landPaidUsd ? "+" : "−"}
-              {money(Math.abs(dash.landEquityUsd - dash.landPaidUsd))} vs paid
+              {dash.landEquityUsd >= dash.landSpentUsd ? "+" : "−"}
+              {money(Math.abs(dash.landEquityUsd - dash.landSpentUsd))}
+              {dash.landFrozenMark ? " FX vs contract" : " vs paid"}
             </p>
           )}
           {dash.nextLandPayment && (
