@@ -7,7 +7,7 @@ export const HOLDINGS_DESCRIPTION = `Returns each holding with quantity, average
 
 Semantics (do not infer otherwise):
 - Default currency is USD.
-- asset_class default all. Land rows are equity (mark-to-market minus unpaid remainder), not the remaining contract in Bs — use get_lot_status for cuotas, mora, and balloon.
+- asset_class default all. Land rows are equity (mark-to-market minus unpaid remainder), not the remaining contract in Bs — use get_lot_status for cuotas, mora, and balloon. invested is salary-USD actually spent on principal (payment FX). While the mark is frozen at 88 USD/m², unrealized_pnl is the FX gain vs contract 12 Bs/USD (parallel > 12 is positive). Mora is extra Bs, not in that P/L.
 - avg_cost = invested / quantity in the requested currency.
 - Stables (USDC/USDT) quantity comes from the Binance wallet snapshot, matching Home.
 - pct_of_portfolio is of gross market value (before Binance debt).

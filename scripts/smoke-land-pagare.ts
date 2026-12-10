@@ -16,6 +16,8 @@ import { isLandPrincipalConcept } from "../src/lib/db/schema";
 import {
   contractPriceUsd,
   currentPricePerM2Local,
+  frozenPrincipalUsd,
+  landUnrealizedPnlUsd,
   remainingContract,
 } from "../src/lib/services/land-value";
 
@@ -258,6 +260,38 @@ assert.equal(
     ) ?? 0,
   ),
   roundMoney(((frozenContractUsd(lot15.surfaceM2) * 1.1) * 12.3) / lot15.surfaceM2),
+);
+
+const frozenPaid = frozenPrincipalUsd({
+  paidLocal: 12567.46 + 2793.79,
+  priceLocal: lot15.priceLocalBob,
+  frozenUsd: frozenContractUsd(lot15.surfaceM2),
+});
+assert.equal(
+  roundMoney(frozenPaid),
+  roundMoney((12567.46 + 2793.79) / 12),
+);
+const frozenEquity = frozenPaid;
+const fxGainUsd = landUnrealizedPnlUsd({
+  equityUsd: frozenEquity,
+  principalPaidUsd: leftover.paidUsd,
+  estimatedValueUsd: frozenContractUsd(lot15.surfaceM2),
+});
+assert.equal(roundMoney(fxGainUsd), roundMoney(frozenPaid - leftover.paidUsd));
+assert.ok(fxGainUsd > 0);
+assert.ok(
+  landUnrealizedPnlUsd({
+    equityUsd: frozenEquity,
+    principalPaidUsd: leftover.paidUsd + 56.04 / 12.3,
+    estimatedValueUsd: frozenContractUsd(lot15.surfaceM2),
+  }) < fxGainUsd,
+);
+assert.ok(
+  landUnrealizedPnlUsd({
+    equityUsd: frozenEquity * 1.1,
+    principalPaidUsd: leftover.paidUsd,
+    estimatedValueUsd: frozenContractUsd(lot15.surfaceM2) * 1.1,
+  }) !== 0,
 );
 
 console.log("smoke-land-pagare: ok");

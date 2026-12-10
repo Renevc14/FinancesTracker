@@ -7,6 +7,10 @@ versioning follows [Semantic Versioning](https://semver.org/) where practical.
 
 ## [Unreleased]
 
+### Fixed
+
+- Frozen lots: USD P/L is salary dollars spent vs contract USD retired (12 Bs/USD). Paying Bs at a higher parallel FX is a gain, not a loss. Mora stays a separate Bs cash-out and is not mixed into that number.
+
 ### Added
 
 - Lot installments: cash above the fixed cuota is recorded as a late fee (not days late); already-saved cuotas are split the same way on load

@@ -112,8 +112,13 @@ export default async function LandDetailPage({
         {Math.abs(vsContractLocal) < 0.5
           ? "Now matches the frozen contract"
           : `${vsContractLocal >= 0 ? "+" : "−"}${formatMoney(Math.abs(vsContractLocal), "BOB")} vs frozen contract`}
-        {lot.paidUsd > 0
-          ? ` · NAV ${vsPaidUsd >= 0 ? "+" : "−"}${formatMoney(Math.abs(vsPaidUsd), "USD")} vs paid`
+        {lot.lateFeeLocal >= 0.01
+          ? ` · ${formatMoney(lot.lateFeeLocal, "BOB")} late fees (not principal)`
+          : ""}
+        {lot.paidUsd > 0 && Math.abs(vsPaidUsd) >= 0.5
+          ? ` · ${vsPaidUsd >= 0 ? "+" : "−"}${formatMoney(Math.abs(vsPaidUsd), "USD")}${
+              lot.frozenMark ? " FX vs contract" : " vs paid"
+            }`
           : ""}
       </p>
 

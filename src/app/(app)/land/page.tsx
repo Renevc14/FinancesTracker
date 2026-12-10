@@ -75,6 +75,9 @@ export default async function LandPage() {
                       : ""}
                     {" · "}
                     Now {formatMoney(lot.currentPricePerM2Local, "BOB")}/m²
+                    {lot.lateFeeLocal >= 0.01
+                      ? ` · ${formatMoney(lot.lateFeeLocal, "BOB")} late fees`
+                      : ""}
                     {Math.abs(lot.equityUsd - lot.paidUsd) >= 0.5 ? (
                       <span
                         className={
@@ -86,6 +89,7 @@ export default async function LandPage() {
                         {" · "}
                         {lot.equityUsd >= lot.paidUsd ? "+" : "−"}
                         {formatMoney(Math.abs(lot.equityUsd - lot.paidUsd), "USD")}
+                        {lot.frozenMark ? " FX vs contract" : " vs paid"}
                       </span>
                     ) : null}
                   </p>

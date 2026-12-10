@@ -22,7 +22,10 @@ import {
 import { planCurrency } from "@/lib/land/pagare-terms";
 import {
   contractPriceUsd,
+  frozenPrincipalUsd,
+  isStillFrozenMark,
   landEquityUsd,
+  landUnrealizedPnlUsd,
   remainingContract,
 } from "@/lib/services/land-value";
 
@@ -49,6 +52,9 @@ export type HoldingRow = {
   custodyLabel: string | null;
   wallets: WalletSlice[];
   displayQuantity: number;
+  /** Mora in Bs. Not a holdings P/L. */
+  lateFeeLocal?: number;
+  frozenMark?: boolean;
 };
 
 export type ClassBreakdown = {
@@ -68,6 +74,10 @@ export type DashboardKpis = {
   landRemainingUsd: number;
   landEstimatedValueUsd: number;
   landEquityUsd: number;
+  landLateFeeLocal: number;
+  landFrozenMark: boolean;
+  /** Principal actually spent in payment-FX USD (salary dollars). */
+  landSpentUsd: number;
   lastUpdated: string | null;
   holdings: HoldingRow[];
   byClass: ClassBreakdown[];
@@ -223,9 +233,9 @@ export async function getPortfolioDashboard(): Promise<DashboardKpis> {
     .from(landPayments)
     .where(isNull(landPayments.deletedAt));
 
-  const landPaidUsd = payments
-    .filter((p) => isLandPrincipalConcept(p.concept))
-    .reduce((s, p) => s + p.amountUsd, 0);
+  const landLateFeeLocal = payments
+    .filter((p) => p.concept === "late_fee")
+    .reduce((s, p) => s + p.amountLocal, 0);
 
   const bobPerUsd = await getLatestFx("USD", "BOB");
   const landCommittedUsdConverted = contracts.reduce(
@@ -239,18 +249,21 @@ export async function getPortfolioDashboard(): Promise<DashboardKpis> {
   );
   let landRemainingUsd = 0;
   let landEquityUsdTotal = 0;
+  let landPaidUsd = 0;
+  let landSpentUsd = 0;
+  let landFrozenMark = true;
   for (const asset of landAssets) {
     const lotPays = payments.filter((p) => p.landAssetId === asset.id);
-    const investedUsd = lotPays.reduce((s, p) => s + p.amountUsd, 0);
     const principal = lotPays.filter((p) =>
       isLandPrincipalConcept(p.concept),
     );
+    const spentUsd = principal.reduce((s, p) => s + p.amountUsd, 0);
     const contract = contracts.find((c) => c.landAssetId === asset.id);
     const latestPrice = await db.query.priceSnapshots.findFirst({
       where: eq(priceSnapshots.assetId, asset.id),
       orderBy: [desc(priceSnapshots.date)],
     });
-    const remainingUsd = contract
+    const remaining = contract
       ? remainingContract(
           {
             priceLocal: contract.priceLocal,
@@ -259,39 +272,75 @@ export async function getPortfolioDashboard(): Promise<DashboardKpis> {
             frozenUsd: contractPriceUsd(contract, bobPerUsd),
           },
           bobPerUsd,
-        ).remainingUsd
-      : 0;
+        )
+      : null;
+    const remainingUsd = remaining?.remainingUsd ?? 0;
     landRemainingUsd += remainingUsd;
+    const frozenUsd = contract
+      ? contractPriceUsd(contract, bobPerUsd)
+      : 0;
+    const estimatedValueUsd =
+      latestPrice != null && contract
+        ? latestPrice.priceUsd * contract.surfaceM2
+        : (contract?.estimatedValueUsd ?? (frozenUsd > 0 ? frozenUsd : null));
+    const frozen = Boolean(
+      contract &&
+        isStillFrozenMark({
+          estimatedValueUsd,
+          surfaceM2: contract.surfaceM2,
+          paymentPlan: contract.paymentPlan,
+        }),
+    );
+    if (contract && estimatedValueUsd != null && !frozen) {
+      landFrozenMark = false;
+    }
+    const contractPaidUsd =
+      frozen && contract && remaining
+        ? frozenPrincipalUsd({
+            paidLocal: remaining.paidLocal,
+            priceLocal: contract.priceLocal,
+            frozenUsd,
+          })
+        : spentUsd;
     const equityUsd = landEquityUsd({
-      paidUsd: investedUsd,
+      paidUsd: contractPaidUsd,
       remainingUsd,
-      estimatedValueUsd:
-        latestPrice != null && contract
-          ? latestPrice.priceUsd * contract.surfaceM2
-          : null,
+      estimatedValueUsd,
     });
     landEquityUsdTotal += equityUsd;
-    if (investedUsd <= 0 && equityUsd <= 0) continue;
+    landPaidUsd += contractPaidUsd;
+    landSpentUsd += spentUsd;
+    if (spentUsd <= 0 && equityUsd <= 0) continue;
     const surface = contract?.surfaceM2 ?? 1;
     const priceUsd = latestPrice?.priceUsd ?? null;
-    const pnlUsd = equityUsd - investedUsd;
+    const pnlUsd = landUnrealizedPnlUsd({
+      equityUsd,
+      principalPaidUsd: spentUsd,
+      estimatedValueUsd,
+    });
+    const lateFeeLocal = lotPays
+      .filter((p) => p.concept === "late_fee")
+      .reduce((s, p) => s + p.amountLocal, 0);
     holdings.push({
       assetId: asset.id,
       ticker: asset.ticker,
       name: asset.name,
       class: "land",
       quantity: surface,
-      investedUsd,
+      investedUsd: spentUsd,
       priceUsd,
       priceDate: lotPays[0]?.date ?? null,
       marketValueUsd: equityUsd,
       pnlUsd,
-      pnlPct: investedUsd !== 0 ? (pnlUsd / investedUsd) * 100 : 0,
+      pnlPct: spentUsd !== 0 ? (pnlUsd / spentUsd) * 100 : 0,
       custodyLabel: null,
       wallets: [],
       displayQuantity: surface,
+      lateFeeLocal,
+      frozenMark: frozen,
     });
   }
+  if (landAssets.length === 0) landFrozenMark = false;
 
   const accounts = await db
     .select()
@@ -349,7 +398,7 @@ export async function getPortfolioDashboard(): Promise<DashboardKpis> {
   const debtUsd = loans.reduce((s, l) => s + l.debtUsd, 0);
 
   const grossMarketValueUsd = financialValue + landEquityUsdTotal + cashUsd;
-  const totalInvestedUsd = financialInvested + landPaidUsd + cashUsd;
+  const totalInvestedUsd = financialInvested + landSpentUsd + cashUsd;
   // Personal loans (money lent to others) stay off-balance and never enter NAV.
   const totalMarketValueUsd = grossMarketValueUsd - debtUsd;
   const pnlUsd = totalMarketValueUsd - totalInvestedUsd;
@@ -441,6 +490,9 @@ export async function getPortfolioDashboard(): Promise<DashboardKpis> {
     landRemainingUsd,
     landEstimatedValueUsd,
     landEquityUsd: landEquityUsdTotal,
+    landLateFeeLocal,
+    landFrozenMark,
+    landSpentUsd,
     lastUpdated,
     holdings,
     byClass,

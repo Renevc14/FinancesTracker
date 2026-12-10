@@ -25,6 +25,7 @@ import {
   contractPricePerM2Local,
   contractPriceUsd,
   currentPricePerM2Local,
+  isStillFrozenMark,
   landEquityUsd,
   paymentToUsd,
   remainingContract,
@@ -46,6 +47,8 @@ export type LandLotDetail = {
   contractPricePerM2Local: number;
   currentPricePerM2Local: number | null;
   equityUsd: number;
+  lateFeeLocal: number;
+  frozenMark: boolean;
   schedule: ScheduleItem[];
 };
 
@@ -100,12 +103,16 @@ export async function listLandLots(): Promise<LandLotDetail[]> {
     const markedValueUsd =
       latestPrice != null
         ? latestPrice.priceUsd * contract.surfaceM2
-        : null;
+        : (contract.estimatedValueUsd ??
+          contractPriceUsd(contract, bobPerUsd));
     const equityUsd = landEquityUsd({
       paidUsd,
       remainingUsd,
       estimatedValueUsd: markedValueUsd,
     });
+    const lateFeeLocal = payments
+      .filter((p) => p.concept === "late_fee")
+      .reduce((s, p) => s + p.amountLocal, 0);
 
     details.push({
       asset,
@@ -117,8 +124,22 @@ export async function listLandLots(): Promise<LandLotDetail[]> {
       remainingUsd,
       paidPct,
       contractPricePerM2Local: contractPricePerM2Local(contract),
-      currentPricePerM2Local: currentPricePerM2Local(contract, bobPerUsd),
+      currentPricePerM2Local: currentPricePerM2Local(
+        {
+          estimatedValueUsd: markedValueUsd,
+          surfaceM2: contract.surfaceM2,
+          priceLocal: contract.priceLocal,
+          paymentPlan: contract.paymentPlan,
+        },
+        bobPerUsd,
+      ),
       equityUsd,
+      lateFeeLocal,
+      frozenMark: isStillFrozenMark({
+        estimatedValueUsd: markedValueUsd,
+        surfaceM2: contract.surfaceM2,
+        paymentPlan: contract.paymentPlan,
+      }),
       schedule: buildSchedule(contract.paymentPlan, payments),
     });
   }
