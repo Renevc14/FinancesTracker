@@ -33,7 +33,8 @@ The server also accepts `?token=mcp_live_…` as a fallback. **Do not screenshot
 | `get_lot_status` | Bs totals, cuotas, next payment. `balloon.date` is always null. |
 | `get_lot_payments` | Payment log including `late_fee` (mora does not reduce principal). |
 | `get_loans` | People (off-balance) + Binance debt (already in NAV). No due date / interest in DB. |
-| `get_savings_rate` | Same invested/salary as Home. Lots+mora included by default. |
+| `get_savings_rate` | Same invested/salary as Home. Lots+mora and debt paydowns included by default. Education is not savings. |
+| `get_allocated` | Home Allocated buckets: markets, lots, debt paid, education, other, late fees. |
 | `get_fire_projection` | Settings monthly contribution, not trailing 6 months. 5 / 7 / 10 %. |
 | `get_monthly_snapshot` | Frozen month from Settings → Snapshots. |
 | `get_pending_alerts` | Cuota ≤14d, sync/drift, Modelo 720 ≥80%, MCP token rotation. |

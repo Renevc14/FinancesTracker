@@ -9,6 +9,7 @@ versioning follows [Semantic Versioning](https://semver.org/) where practical.
 
 ### Added
 
+- Home Allocated card (markets, lots, debt paid, education) instead of a duplicate Activity list; manual uses at `/uses`; Binance loan paydowns recorded when debt drops
 - Loading skeletons on Home, Activity, Lots, Loans, Settings, login, and forms; page enter motion; a thin nav progress bar; softer press states
 - Lot installments: cash above the fixed cuota is recorded as a late fee (not days late); already-saved cuotas are split the same way on load
 - Lot remaining balance is Bs contract total minus principal; late fees do not count; remainder is due when the project is finished

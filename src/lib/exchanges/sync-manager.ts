@@ -11,7 +11,9 @@ import {
   walletSnapshots,
 } from "@/lib/db/schema";
 import { decryptSecret } from "@/lib/crypto/encryption";
+import { recordCryptoLoanPaydown } from "@/lib/services/cash-uses";
 import { getPortfolioDashboard } from "@/lib/services/portfolio";
+import { localISODate } from "@/lib/utils";
 import {
   BinanceClient,
   PORTFOLIO_START_DATE,
@@ -403,6 +405,16 @@ async function persistLoans(loans: LoanPosition[]) {
       updatedAt: now,
     };
     if (existing) {
+      const stillOpen = existing.status === "ongoing" && !existing.deletedAt;
+      if (stillOpen && existing.totalDebt > loan.totalDebt + 1e-8) {
+        await recordCryptoLoanPaydown({
+          cryptoLoanId: existing.id,
+          loanCoin: existing.loanCoin,
+          previousDebt: existing.totalDebt,
+          newDebt: loan.totalDebt,
+          date: localISODate(),
+        });
+      }
       await db
         .update(cryptoLoans)
         .set(values)
@@ -427,6 +439,15 @@ async function persistLoans(loans: LoanPosition[]) {
     );
   for (const row of open) {
     if (seen.has(row.externalRef)) continue;
+    if (row.totalDebt > 1e-8) {
+      await recordCryptoLoanPaydown({
+        cryptoLoanId: row.id,
+        loanCoin: row.loanCoin,
+        previousDebt: row.totalDebt,
+        newDebt: 0,
+        date: localISODate(),
+      });
+    }
     await db
       .update(cryptoLoans)
       .set({ status: "repaid", deletedAt: now, updatedAt: now })

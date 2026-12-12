@@ -30,6 +30,7 @@ const extraTitles: Array<{ prefix: string; label: string }> = [
   { prefix: "/fire", label: "Settings" },
   { prefix: "/compliance", label: "Settings" },
   { prefix: "/reconciliation", label: "Settings" },
+  { prefix: "/uses", label: "Uses" },
 ];
 
 function pageTitle(pathname: string) {

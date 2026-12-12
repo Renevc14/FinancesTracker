@@ -6,9 +6,12 @@ import { SavingsRateChart } from "@/components/charts/savings-rate-chart";
 import { RefreshMarketsButton } from "@/components/forms/refresh-markets-button";
 import { Progress } from "@/components/ui/progress";
 import { HoldingsList } from "@/components/holdings/holdings-list";
-import { AssetLogo } from "@/components/ui/asset-logo";
-import { txTypeLabel } from "@/lib/labels";
 import { daysUntil } from "@/lib/services/market";
+import {
+  getAllocatedSummary,
+  type AllocatedBuckets,
+  type AllocatedPeriod,
+} from "@/lib/services/allocated";
 import { getPortfolioHistory } from "@/lib/services/history";
 import { getSavingsSummary } from "@/lib/services/savings";
 import {
@@ -28,6 +31,7 @@ export default async function DashboardPage() {
     }),
   );
   const savings = serializeForClient(await getSavingsSummary());
+  const allocated = serializeForClient(await getAllocatedSummary());
   const fx = dash.fxToDisplay;
   const cur = dash.displayCurrency;
   const money = (usd: number) => formatMoney(convertFromUsd(usd, fx), cur);
@@ -72,6 +76,12 @@ export default async function DashboardPage() {
       <CostValueChart points={history} currency={cur} fx={fx} />
 
       <SavingsRateChart summary={savings} currency={cur} fx={fx} />
+
+      <AllocatedCard
+        thisMonth={allocated.thisMonth}
+        allTime={allocated.allTime}
+        money={money}
+      />
 
       <section className="ios-group">
         <div className="grid grid-cols-2">
@@ -169,41 +179,111 @@ export default async function DashboardPage() {
         </section>
       )}
 
-      <section className="space-y-3">
-        <div className="flex items-baseline justify-between px-0.5">
-          <h2 className="ios-title">Activity</h2>
+    </div>
+  );
+}
+
+const ALLOCATED_ROWS: Array<{
+  key: keyof AllocatedBuckets;
+  label: string;
+  always?: boolean;
+  muted?: boolean;
+}> = [
+  { key: "marketsUsd", label: "Markets", always: true },
+  { key: "lotsUsd", label: "Lots", always: true },
+  { key: "debtUsd", label: "Debt paid", always: true },
+  { key: "educationUsd", label: "Education", always: true },
+  { key: "otherUsd", label: "Other" },
+  { key: "lateFeesUsd", label: "Lot late fees", muted: true },
+];
+
+function AllocatedCard({
+  thisMonth,
+  allTime,
+  money,
+}: {
+  thisMonth: AllocatedPeriod;
+  allTime: AllocatedPeriod;
+  money: (usd: number) => string;
+}) {
+  return (
+    <section className="space-y-3">
+      <div className="flex items-baseline justify-between px-0.5">
+        <h2 className="ios-title">Allocated</h2>
+        <div className="flex items-center gap-3">
           <Link
-            href="/transactions"
+            href="/uses"
             className="ios-pressable inline-flex min-h-11 items-center text-[17px] font-normal text-[var(--accent)]"
           >
             All
           </Link>
+          <Link
+            href="/uses/new"
+            className="ios-pressable inline-flex min-h-11 items-center text-[17px] font-normal text-[var(--accent)]"
+          >
+            Add
+          </Link>
         </div>
-        <ul className="ios-group">
-          {dash.recentTransactions.length === 0 && (
-            <li className="px-4 py-6 text-center text-[15px] text-[var(--muted)]">
-              None yet
-            </li>
-          )}
-          {dash.recentTransactions.map((tx) => (
-            <li key={tx.id} className="ios-row">
-              <div className="flex min-w-0 items-center gap-3">
-                <AssetLogo ticker={tx.ticker} size={32} />
-                <div className="min-w-0">
-                  <p className="ios-headline truncate">{tx.ticker}</p>
-                  <p className="text-[13px] text-[var(--muted)]">
-                    {formatDate(tx.date)} · {txTypeLabel(tx.type)}
-                  </p>
-                </div>
-              </div>
-              <p className="money shrink-0 text-[17px] font-semibold">
-                {money(tx.totalUsd)}
-              </p>
-            </li>
-          ))}
-        </ul>
-      </section>
-    </div>
+      </div>
+      <div className="ios-group space-y-4 p-4">
+        <div className="flex items-baseline justify-between gap-3">
+          <p className="text-[15px] text-[var(--ink-soft)]">This month</p>
+          <p className="money text-[15px] font-semibold">
+            {money(thisMonth.usedUsd)}
+            <span className="ml-1 font-normal text-[var(--muted)]">
+              of {money(thisMonth.salaryUsd)}
+            </span>
+          </p>
+        </div>
+        <Progress value={thisMonth.usedPct} />
+        <AllocatedRows buckets={thisMonth.buckets} money={money} />
+        <p className="text-[13px] leading-snug text-[var(--muted)]">
+          Debt paid is not a loss — the loan is smaller. Education is spent on
+          purpose.
+        </p>
+        <div className="border-t border-[var(--separator)] pt-3">
+          <div className="flex items-baseline justify-between gap-3">
+            <p className="text-[15px] text-[var(--ink-soft)]">All time</p>
+            <p className="money text-[15px] font-semibold">
+              {money(allTime.usedUsd)}
+            </p>
+          </div>
+          <p className="mt-1 text-[13px] text-[var(--muted)]">
+            {money(allTime.onBooksUsd)} still on the books (markets, lots, debt
+            paid)
+          </p>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function AllocatedRows({
+  buckets,
+  money,
+}: {
+  buckets: AllocatedBuckets;
+  money: (usd: number) => string;
+}) {
+  return (
+    <ul className="space-y-2">
+      {ALLOCATED_ROWS.filter(
+        (row) => row.always || buckets[row.key] >= 0.005,
+      ).map((row) => (
+        <li key={row.key} className="flex items-baseline justify-between gap-3">
+          <p
+            className={`text-[15px] ${row.muted ? "text-[var(--muted)]" : "text-[var(--ink-soft)]"}`}
+          >
+            {row.label}
+          </p>
+          <p
+            className={`money text-[15px] font-semibold ${row.muted ? "text-[var(--muted)]" : ""}`}
+          >
+            {money(buckets[row.key])}
+          </p>
+        </li>
+      ))}
+    </ul>
   );
 }
 

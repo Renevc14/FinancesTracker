@@ -20,6 +20,12 @@ import { buildLotPayments } from "../src/lib/mcp/tools/lot-payments-map";
 import { buildRecentTransactions } from "../src/lib/mcp/tools/transactions-map";
 import { buildLoans } from "../src/lib/mcp/tools/loans-map";
 import { buildSavingsRate } from "../src/lib/mcp/tools/savings-map";
+import { buildAllocated } from "../src/lib/mcp/tools/allocated-map";
+import {
+  emptyBuckets,
+  onBooksUsd,
+  usedUsd,
+} from "../src/lib/services/allocated";
 import { buildFireProjection } from "../src/lib/mcp/tools/fire-map";
 import {
   buildMonthlySnapshot,
@@ -458,6 +464,39 @@ const withoutLots = buildSavingsRate({
 });
 assert.equal(withoutLots.current_month.invested_usd, 200);
 assert.equal(withoutLots.window.months.length, 1);
+
+const buckets = emptyBuckets();
+buckets.marketsUsd = 400;
+buckets.lotsUsd = 450;
+buckets.debtUsd = 200;
+buckets.educationUsd = 190;
+buckets.lateFeesUsd = 56;
+assert.equal(usedUsd(buckets), 1296);
+assert.equal(onBooksUsd(buckets), 1050);
+const allocated = buildAllocated({
+  asOf: "2026-12-12T10:00:00-04:00",
+  summary: {
+    thisMonth: {
+      yearMonth: "2026-12",
+      salaryUsd: 2300,
+      buckets,
+      usedUsd: 1296,
+      onBooksUsd: 1050,
+      usedPct: (1296 / 2300) * 100,
+    },
+    allTime: {
+      yearMonth: "all",
+      salaryUsd: 20000,
+      buckets,
+      usedUsd: 1296,
+      onBooksUsd: 1050,
+      usedPct: (1296 / 20000) * 100,
+    },
+  },
+});
+assert.equal(allocated.this_month.buckets.debt_usd, 200);
+assert.equal(allocated.this_month.used_usd, 1296);
+assert.equal(allocated.all_time.on_books_usd, 1050);
 
 assert.equal(yearsToFireGoal(0, 1200, 100, 0), 1);
 const fire = buildFireProjection({

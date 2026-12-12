@@ -54,6 +54,7 @@ async function main() {
     "get_lot_payments",
     "get_loans",
     "get_savings_rate",
+    "get_allocated",
     "get_fire_projection",
     "get_monthly_snapshot",
     "get_pending_alerts",

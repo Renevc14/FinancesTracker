@@ -40,6 +40,11 @@ import {
   SAVINGS_DESCRIPTION,
   savingsInputSchema,
 } from "@/lib/mcp/tools/savings-map";
+import { getAllocated } from "@/lib/mcp/tools/allocated";
+import {
+  ALLOCATED_DESCRIPTION,
+  allocatedInputSchema,
+} from "@/lib/mcp/tools/allocated-map";
 import { getFireProjectionMcp } from "@/lib/mcp/tools/fire";
 import {
   FIRE_DESCRIPTION,
@@ -57,7 +62,7 @@ import {
 } from "@/lib/mcp/tools/alerts-map";
 
 export const MCP_SERVER_NAME = "folio";
-export const MCP_SERVER_VERSION = "0.3.0";
+export const MCP_SERVER_VERSION = "0.4.0";
 
 export function createFolioMcpServer(tokenPrefix: string): McpServer {
   const server = new McpServer(
@@ -166,6 +171,18 @@ export function createFolioMcpServer(tokenPrefix: string): McpServer {
       inputSchema: savingsInputSchema,
     },
     (args) => getSavingsRate(args),
+  );
+
+  registerJsonTool(
+    server,
+    tokenPrefix,
+    {
+      name: "get_allocated",
+      title: "Allocated cash",
+      description: ALLOCATED_DESCRIPTION,
+      inputSchema: allocatedInputSchema,
+    },
+    () => getAllocated(),
   );
 
   registerJsonTool(
