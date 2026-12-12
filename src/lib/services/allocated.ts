@@ -1,11 +1,11 @@
 import { isNull } from "drizzle-orm";
 import { db } from "@/lib/db";
 import {
-  cashUses,
   isLandPrincipalConcept,
   landPayments,
   transactions,
 } from "@/lib/db/schema";
+import { listCashUseRows } from "@/lib/services/cash-uses";
 import { getSavingsSummary } from "@/lib/services/savings";
 import { localISODate } from "@/lib/utils";
 
@@ -89,7 +89,7 @@ export async function getAllocatedSummary(): Promise<AllocatedSummary> {
     getSavingsSummary(),
     db.select().from(transactions).where(isNull(transactions.deletedAt)),
     db.select().from(landPayments).where(isNull(landPayments.deletedAt)),
-    db.select().from(cashUses).where(isNull(cashUses.deletedAt)),
+    listCashUseRows(),
   ]);
 
   const thisKey = localISODate().slice(0, 7);

@@ -9,6 +9,7 @@ versioning follows [Semantic Versioning](https://semver.org/) where practical.
 
 ### Added
 
+- Home creates the `cash_uses` table on first load if Turso is missing it (fixes production crash after Allocated)
 - Home Allocated card (markets, lots, debt paid, education) instead of a duplicate Activity list; manual uses at `/uses`; Binance loan paydowns recorded when debt drops
 - Loading skeletons on Home, Activity, Lots, Loans, Settings, login, and forms; page enter motion; a thin nav progress bar; softer press states
 - Lot installments: cash above the fixed cuota is recorded as a late fee (not days late); already-saved cuotas are split the same way on load
