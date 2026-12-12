@@ -11,9 +11,13 @@ import {
   walletSnapshots,
 } from "@/lib/db/schema";
 import { decryptSecret } from "@/lib/crypto/encryption";
-import { recordCryptoLoanPaydown } from "@/lib/services/cash-uses";
+import {
+  recordBinanceLoanRepayment,
+  recordCryptoLoanPaydown,
+} from "@/lib/services/cash-uses";
 import { getPortfolioDashboard } from "@/lib/services/portfolio";
 import { localISODate } from "@/lib/utils";
+import type { LoanRepayment } from "./types";
 import {
   BinanceClient,
   PORTFOLIO_START_DATE,
@@ -164,16 +168,22 @@ export async function runSync(
     if (cred.provider === "binance") {
       const custody = await (client as BinanceClient).getCustodySnapshot(balances);
       custodyWallets = custody.wallets;
-      recordsFetched += custody.rewards.length + custody.loans.length;
+      recordsFetched +=
+        custody.rewards.length +
+        custody.loans.length +
+        custody.repayments.length;
       const rewardsImported = await importRewards(custody.rewards);
       recordsNew += rewardsImported.newCount;
       recordsDuplicate += rewardsImported.dupCount;
       await persistLoans(custody.loans);
+      const repayImported = await persistLoanRepayments(custody.repayments);
+      recordsNew += repayImported.newCount;
+      recordsDuplicate += repayImported.dupCount;
       await persistWallets(custody.wallets);
       await db.insert(syncLogs).values({
         syncJobId: job.id,
         level: custody.warnings.length > 0 ? "warn" : "info",
-        message: `Custody: ${custody.wallets.length} assets, ${custody.loans.length} loans, Earn ${rewardsImported.newCount} new / ${rewardsImported.dupCount} dup.${custody.warnings.length ? ` Warnings: ${custody.warnings.join(" · ")}` : ""}`,
+        message: `Custody: ${custody.wallets.length} assets, ${custody.loans.length} loans, ${repayImported.newCount} repayments new / ${repayImported.dupCount} dup, Earn ${rewardsImported.newCount} new / ${rewardsImported.dupCount} dup.${custody.warnings.length ? ` Warnings: ${custody.warnings.join(" · ")}` : ""}`,
       });
     }
 
@@ -453,6 +463,24 @@ async function persistLoans(loans: LoanPosition[]) {
       .set({ status: "repaid", deletedAt: now, updatedAt: now })
       .where(eq(cryptoLoans.id, row.id));
   }
+}
+
+async function persistLoanRepayments(repayments: LoanRepayment[]) {
+  let newCount = 0;
+  let dupCount = 0;
+  for (const repay of repayments) {
+    const date = new Date(repay.repayTimeMs).toISOString().slice(0, 10);
+    const inserted = await recordBinanceLoanRepayment({
+      externalRef: repay.externalRef,
+      loanCoin: repay.loanCoin,
+      repayAmount: repay.repayAmount,
+      date,
+      notes: `Flexible Regular Repayment`,
+    });
+    if (inserted) newCount += 1;
+    else dupCount += 1;
+  }
+  return { newCount, dupCount };
 }
 
 async function persistWallets(wallets: WalletBreakdown[]) {

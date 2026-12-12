@@ -5,6 +5,7 @@ import type {
   CustodySnapshot,
   ExchangeClient,
   LoanPosition,
+  LoanRepayment,
   RewardEvent,
   Trade,
   WalletBreakdown,
@@ -157,6 +158,11 @@ export class BinanceClient implements ExchangeClient {
       warnings,
     );
     const loans = await this.safeCall("Loan", () => this.getLoans(), warnings);
+    const repayments = await this.safeCall(
+      "Loan repayments",
+      () => this.getLoanRepayments(portfolioStartMs(), warnings),
+      warnings,
+    );
     const rewards = await this.safeCall(
       "Earn rewards",
       () => this.getEarnRewards(portfolioStartMs(), warnings),
@@ -175,6 +181,7 @@ export class BinanceClient implements ExchangeClient {
     return {
       wallets,
       loans: loans ?? [],
+      repayments: repayments ?? [],
       rewards: rewards ?? [],
       warnings,
     };
@@ -227,6 +234,27 @@ export class BinanceClient implements ExchangeClient {
       // Stable-rate loan API is deprecated on many accounts.
     }
     return out;
+  }
+
+  private async getLoanRepayments(
+    sinceMs: number,
+    warnings: string[],
+  ): Promise<LoanRepayment[]> {
+    const out: LoanRepayment[] = [];
+    const path = "/sapi/v2/loan/flexible/repay/history";
+    await this.paginateSigned(
+      path,
+      {},
+      sinceMs,
+      180,
+      (row) => {
+        const parsed = parseLoanRepayment(row);
+        if (parsed) out.push(parsed);
+      },
+      warnings,
+      { pageParam: "current", sizeParam: "limit" },
+    );
+    return dedupeRepayments(out);
   }
 
   private async getEarnRewards(
@@ -306,8 +334,8 @@ export class BinanceClient implements ExchangeClient {
           if (rows.length < 100 || !pageParam) break;
         } catch (err) {
           const message = err instanceof Error ? err.message : String(err);
-          warnings.push(`Earn ${path}: ${message}`);
-          console.error("[binance Earn rewards]", path, extra, err);
+          warnings.push(`${path}: ${message}`);
+          console.error("[binance paginate]", path, extra, err);
           return;
         }
       }
@@ -453,6 +481,38 @@ function rawToBalances(list: unknown[]): Balance[] {
       };
     })
     .filter((b) => b.asset && Number(b.total) > 0);
+}
+
+export function parseLoanRepayment(
+  row: Record<string, unknown>,
+): LoanRepayment | null {
+  const loanCoin = String(row.loanCoin ?? "").toUpperCase();
+  const repayAmount = num(row.repayAmount);
+  const repayTimeMs = Number(row.repayTime);
+  const repayStatus = String(row.repayStatus ?? "").toUpperCase();
+  if (!loanCoin || repayAmount <= 0 || !Number.isFinite(repayTimeMs) || repayTimeMs <= 0) {
+    return null;
+  }
+  if (repayStatus && repayStatus !== "REPAID") return null;
+  return {
+    externalRef: `binance-repay:${loanCoin}:${repayTimeMs}`,
+    loanCoin,
+    repayAmount,
+    collateralCoin: String(row.collateralCoin ?? "").toUpperCase(),
+    repayTimeMs,
+    repayStatus: repayStatus || "REPAID",
+  };
+}
+
+function dedupeRepayments(rows: LoanRepayment[]): LoanRepayment[] {
+  const seen = new Set<string>();
+  const out: LoanRepayment[] = [];
+  for (const row of rows) {
+    if (seen.has(row.externalRef)) continue;
+    seen.add(row.externalRef);
+    out.push(row);
+  }
+  return out;
 }
 
 function parseLoans(

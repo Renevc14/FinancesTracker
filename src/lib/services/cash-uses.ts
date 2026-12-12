@@ -119,12 +119,8 @@ export async function recordCryptoLoanPaydown(input: {
   const delta = input.previousDebt - input.newDebt;
   if (delta <= 1e-8) return;
   const sourceRef = `binance:${input.cryptoLoanId}:${input.previousDebt.toFixed(8)}`;
-  const [existing] = await db
-    .select({ id: cashUses.id })
-    .from(cashUses)
-    .where(eq(cashUses.sourceRef, sourceRef))
-    .limit(1);
-  if (existing) return;
+  if (await cashUseSourceExists(sourceRef)) return;
+  if (await debtUseAmountExists(input.date, input.loanCoin, delta)) return;
   const { amountUsd, fxRate } = await coinAmountToUsd(input.loanCoin, delta);
   const coin = input.loanCoin.toUpperCase();
   await db.insert(cashUses).values({
@@ -139,4 +135,69 @@ export async function recordCryptoLoanPaydown(input: {
     sourceRef,
     notes: `Paid down ${delta} ${coin}`,
   });
+}
+
+/** Record one Binance Flexible Loan repayment from repay/history. Idempotent. */
+export async function recordBinanceLoanRepayment(input: {
+  externalRef: string;
+  loanCoin: string;
+  repayAmount: number;
+  date: string;
+  notes?: string;
+}): Promise<boolean> {
+  await ensureCashUsesTable();
+  if (input.repayAmount <= 1e-8) return false;
+  if (await cashUseSourceExists(input.externalRef)) return false;
+  if (await debtUseAmountExists(input.date, input.loanCoin, input.repayAmount)) {
+    return false;
+  }
+  const { amountUsd, fxRate } = await coinAmountToUsd(
+    input.loanCoin,
+    input.repayAmount,
+  );
+  const coin = input.loanCoin.toUpperCase();
+  await db.insert(cashUses).values({
+    date: input.date,
+    category: "debt",
+    label: `Binance ${coin} loan`,
+    amount: input.repayAmount,
+    currency: coin,
+    amountUsd,
+    fxRate,
+    source: "binance_loan",
+    sourceRef: input.externalRef,
+    notes: input.notes?.trim() || `Repaid ${input.repayAmount} ${coin}`,
+  });
+  return true;
+}
+
+async function cashUseSourceExists(sourceRef: string): Promise<boolean> {
+  const [existing] = await db
+    .select({ id: cashUses.id })
+    .from(cashUses)
+    .where(eq(cashUses.sourceRef, sourceRef))
+    .limit(1);
+  return Boolean(existing);
+}
+
+async function debtUseAmountExists(
+  date: string,
+  currency: string,
+  amount: number,
+): Promise<boolean> {
+  const rows = await db
+    .select({
+      amount: cashUses.amount,
+      currency: cashUses.currency,
+    })
+    .from(cashUses)
+    .where(
+      and(
+        isNull(cashUses.deletedAt),
+        eq(cashUses.category, "debt"),
+        eq(cashUses.date, date),
+        eq(cashUses.currency, currency.toUpperCase()),
+      ),
+    );
+  return rows.some((row) => Math.abs(row.amount - amount) < 1e-6);
 }

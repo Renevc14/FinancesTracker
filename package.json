@@ -9,6 +9,7 @@
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
     "smoke:mcp": "tsx scripts/smoke-mcp.ts",
+    "smoke:loan-repay": "tsx scripts/smoke-loan-repay.ts",
     "db:push": "drizzle-kit push",
     "db:generate": "drizzle-kit generate",
     "db:studio": "drizzle-kit studio",
