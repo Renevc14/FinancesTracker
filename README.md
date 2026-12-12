@@ -35,7 +35,7 @@ Tracker patrimonial **personal** (un solo usuario, no multi-tenant / no SaaS) pa
 ## Características
 
 - Auth single-user (credentials Auth.js v5) vía variables de entorno
-- Dashboard con KPIs, allocation chart y toggle de moneda (USD / EUR / BOB)
+- Dashboard con KPIs, allocation, Allocated (dónde fue el efectivo) y toggle de moneda (USD / EUR / BOB)
 - CRUD de transacciones financieras
 - Terrenos Berchatti: contratos, pagos, cronograma, Bs/m² actual vs contrato congelado
 - Snapshots patrimoniales mensuales (manuales)
@@ -171,6 +171,8 @@ npx tsx scripts/import-sheet-csv.ts <archivo.csv>
 | `/land/[id]/payments/new` | Nuevo pago de terreno |
 | `/loans` | Préstamos hechos y deudas Binance |
 | `/loans/new` | Registrar un préstamo |
+| `/uses` | Usos de efectivo (deuda, universidad, otros) |
+| `/uses/new` | Registrar un uso |
 | `/sync` | Sync de exchanges + historial de jobs |
 | `/reconciliation` | Deriva API vs libro |
 | `/fire` | FIRE |

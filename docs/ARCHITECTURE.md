@@ -15,7 +15,7 @@ Single-user wealth tracker. One authenticated owner. No multi-tenancy, billing, 
 │  Zod validators                             │
 ├─────────────────────────────────────────────┤
 │  Domain services                            │
-│  portfolio · land · snapshot · fx · savings │
+│  portfolio · land · snapshot · fx · savings · allocated │
 │  exchanges/binance + sync-manager           │
 ├─────────────────────────────────────────────┤
 │  Drizzle ORM                                │
@@ -53,6 +53,7 @@ Single-user wealth tracker. One authenticated owner. No multi-tenancy, billing, 
 - **Price snapshots** — asset prices at a point in time
 - **Monthly snapshots** — frozen portfolio valuation (UI under Ajustes → Fotos)
 - **Personal loans** — money lent to others; off-balance (never in NAV, allocation, history, or savings ratio)
+- **Cash uses** — education, debt paydowns, and other purpose spending. Markets and lots stay in their own tables. Debt uses count toward the savings rate; education does not.
 - **User config** — preferences including current `monthlySalaryUsd`
 - **Income months** — invoice or frozen salary rows; default salary applies from a chosen month
 - **Exchange credentials** — AES-256-GCM with `AUTH_SECRET`

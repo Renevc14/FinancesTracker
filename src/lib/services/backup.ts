@@ -14,6 +14,7 @@ import {
   walletSnapshots,
   incomeMonths,
   personalLoans,
+  cashUses,
 } from "@/lib/db/schema";
 
 export async function exportBackupJson(): Promise<string> {
@@ -32,6 +33,7 @@ export async function exportBackupJson(): Promise<string> {
     walletRows,
     incomeRows,
     personalLoanRows,
+    cashUseRows,
   ] = await Promise.all([
     db.select().from(assets),
     db.select().from(transactions),
@@ -47,6 +49,7 @@ export async function exportBackupJson(): Promise<string> {
     db.select().from(walletSnapshots),
     db.select().from(incomeMonths),
     db.select().from(personalLoans),
+    db.select().from(cashUses),
   ]);
 
   return JSON.stringify(
@@ -67,6 +70,7 @@ export async function exportBackupJson(): Promise<string> {
       walletSnapshots: walletRows,
       incomeMonths: incomeRows,
       personalLoans: personalLoanRows,
+      cashUses: cashUseRows,
     },
     null,
     2,

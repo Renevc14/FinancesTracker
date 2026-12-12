@@ -1,4 +1,9 @@
-import type { AssetClass, LandStatus, TransactionType } from "@/lib/db/schema";
+import type {
+  AssetClass,
+  CashUseCategory,
+  LandStatus,
+  TransactionType,
+} from "@/lib/db/schema";
 
 export const CLASS_LABELS: Record<AssetClass, string> = {
   crypto: "Crypto",
@@ -38,4 +43,14 @@ export function txTypeLabel(value: string): string {
 
 export function landStatusLabel(value: string): string {
   return LAND_STATUS_LABELS[value as LandStatus] ?? value;
+}
+
+export const CASH_USE_CATEGORY_LABELS: Record<CashUseCategory, string> = {
+  debt: "Debt paid",
+  education: "Education",
+  other: "Other",
+};
+
+export function cashUseCategoryLabel(value: string): string {
+  return CASH_USE_CATEGORY_LABELS[value as CashUseCategory] ?? value;
 }

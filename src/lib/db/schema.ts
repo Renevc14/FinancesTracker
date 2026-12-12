@@ -571,6 +571,38 @@ export const personalLoans = sqliteTable("personal_loans", {
   ...timestamps,
 });
 
+export const cashUseCategories = ["debt", "education", "other"] as const;
+export type CashUseCategory = (typeof cashUseCategories)[number];
+
+export const cashUseSources = ["manual", "binance_loan"] as const;
+export type CashUseSource = (typeof cashUseSources)[number];
+
+/** Cash spent on purpose that is not a market buy or lot payment (those already have tables). */
+export const cashUses = sqliteTable(
+  "cash_uses",
+  {
+    id: text("id")
+      .primaryKey()
+      .$defaultFn(() => crypto.randomUUID()),
+    date: text("date").notNull(),
+    category: text("category").$type<CashUseCategory>().notNull(),
+    label: text("label").notNull(),
+    amount: real("amount").notNull(),
+    currency: text("currency").notNull(),
+    amountUsd: real("amount_usd").notNull(),
+    fxRate: real("fx_rate").notNull().default(1),
+    source: text("source").$type<CashUseSource>().notNull().default("manual"),
+    sourceRef: text("source_ref"),
+    notes: text("notes"),
+    deletedAt: text("deleted_at"),
+    ...timestamps,
+  },
+  (t) => [
+    index("cash_uses_date_idx").on(t.date),
+    uniqueIndex("cash_uses_source_ref_uidx").on(t.sourceRef),
+  ],
+);
+
 export type Asset = typeof assets.$inferSelect;
 export type NewAsset = typeof assets.$inferInsert;
 export type Transaction = typeof transactions.$inferSelect;
@@ -591,3 +623,5 @@ export type CryptoLoan = typeof cryptoLoans.$inferSelect;
 export type WalletSnapshot = typeof walletSnapshots.$inferSelect;
 export type IncomeMonth = typeof incomeMonths.$inferSelect;
 export type PersonalLoan = typeof personalLoans.$inferSelect;
+export type CashUse = typeof cashUses.$inferSelect;
+export type NewCashUse = typeof cashUses.$inferInsert;

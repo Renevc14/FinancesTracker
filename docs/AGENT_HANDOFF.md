@@ -100,14 +100,15 @@ Client: `src/lib/exchanges/binance.ts`. Manager: `src/lib/exchanges/sync-manager
 ### Loans page
 
 - **Lent / borrowed (people):** manual `/loans/new`. Not synced.
-- **Binance crypto loans:** same Sync as Spot (`/sapi/v2/loan/flexible/ongoing/orders`, optional stable). Upsert; missing ongoing orders marked repaid.
+- **Binance crypto loans:** same Sync as Spot (`/sapi/v2/loan/flexible/ongoing/orders`, optional stable). Upsert; missing ongoing orders marked repaid. A drop in `totalDebt` (or a loan leaving the ongoing list) inserts a `cash_uses` debt row. Past paydowns before this feature are not reconstructed.
 
 ## What works today
 
 - Auth (server action login) + optional TOTP (`AUTH_TOTP_SECRET`)
 - Transactions CRUD; Activity Earn filter (off by default)
 - Land: mark-to-market Bs/m², payment CRUD, receipts, discounts
-- Dashboard KPIs, allocation, currency toggle, cost vs value chart, savings vs salary
+- Dashboard KPIs, allocation, currency toggle, cost vs value chart, savings vs salary, Allocated (where cash went)
+- Manual cash uses (`/uses`) for education, extra debt payments, and other purpose spending; Binance loan drops become debt uses on sync
 - Bank cash in NAV; CoinGecko/Yahoo prices + live USD/EUR FX (BOB paralelo still manual)
 - Monthly snapshots (Settings → Snapshots) + daily cron
 - Settings: assets, FX, API credentials (encrypted), banks, JSON backup, salary-from-month
@@ -116,7 +117,7 @@ Client: `src/lib/exchanges/binance.ts`. Manager: `src/lib/exchanges/sync-manager
 - Binance Spot/Earn/Funding/loans/rewards; USDC/USDT in NAV from wallets
 - Personal loans off-balance; Binance debt on `/loans`
 - PWA, Docker Compose, Vercel+Turso production
-- Read-only MCP at `/api/mcp` (summary, allocation, holdings, txs, lots, loans, savings, FIRE, snapshots, alerts). Auth: `MCP_TOKEN` as `Authorization: Bearer` (preferred) or `?token=`. Settings → MCP for prefix + 30-day rotation stamp (secret stays in env). Docs: `docs/MCP.md`.
+- Read-only MCP at `/api/mcp` (summary, allocation, holdings, txs, lots, loans, savings, allocated, FIRE, snapshots, alerts). Auth: `MCP_TOKEN` as `Authorization: Bearer` (preferred) or `?token=`. Settings → MCP for prefix + 30-day rotation stamp (secret stays in env). Docs: `docs/MCP.md`.
 
 ## Do next (unless user says otherwise)
 
@@ -149,6 +150,8 @@ Client: `src/lib/exchanges/binance.ts`. Manager: `src/lib/exchanges/sync-manager
 | `src/lib/exchanges/sync-manager.ts` | Sync + recon + Accept API |
 | `src/lib/services/portfolio.ts` | NAV / holdings (stables from wallets) |
 | `src/lib/services/savings.ts` | Salary by month |
+| `src/lib/services/allocated.ts` | Home Allocated buckets |
+| `src/lib/services/cash-uses.ts` | Education / debt / other uses |
 | `vercel.json` | `fra1` + cron |
 | `AGENTS.md` | Next.js 16 agent caveats |
 

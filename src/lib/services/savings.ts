@@ -1,6 +1,7 @@
 import { and, eq, gte, isNull } from "drizzle-orm";
 import { db } from "@/lib/db";
 import {
+  cashUses,
   incomeMonths,
   landPayments,
   transactions,
@@ -83,6 +84,10 @@ export async function getSavingsSummary(): Promise<SavingsSummary> {
     .select()
     .from(landPayments)
     .where(isNull(landPayments.deletedAt));
+  const uses = await db
+    .select()
+    .from(cashUses)
+    .where(isNull(cashUses.deletedAt));
 
   const investedByMonth = new Map<string, number>();
   for (const tx of txs) {
@@ -93,6 +98,11 @@ export async function getSavingsSummary(): Promise<SavingsSummary> {
   for (const pay of pays) {
     const key = pay.date.slice(0, 7);
     investedByMonth.set(key, (investedByMonth.get(key) ?? 0) + pay.amountUsd);
+  }
+  for (const use of uses) {
+    if (use.category !== "debt") continue;
+    const key = use.date.slice(0, 7);
+    investedByMonth.set(key, (investedByMonth.get(key) ?? 0) + use.amountUsd);
   }
 
   const months = yearMonthsThrough(localISODate()).map((yearMonth) => {

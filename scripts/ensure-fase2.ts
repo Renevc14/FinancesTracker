@@ -125,6 +125,24 @@ const statements = [
     created_at text DEFAULT (datetime('now')) NOT NULL,
     updated_at text DEFAULT (datetime('now')) NOT NULL
   )`,
+  `CREATE TABLE IF NOT EXISTS cash_uses (
+    id text PRIMARY KEY NOT NULL,
+    date text NOT NULL,
+    category text NOT NULL,
+    label text NOT NULL,
+    amount real NOT NULL,
+    currency text NOT NULL,
+    amount_usd real NOT NULL,
+    fx_rate real DEFAULT 1 NOT NULL,
+    source text DEFAULT 'manual' NOT NULL,
+    source_ref text,
+    notes text,
+    deleted_at text,
+    created_at text DEFAULT (datetime('now')) NOT NULL,
+    updated_at text DEFAULT (datetime('now')) NOT NULL
+  )`,
+  `CREATE INDEX IF NOT EXISTS cash_uses_date_idx ON cash_uses (date)`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS cash_uses_source_ref_uidx ON cash_uses (source_ref)`,
 ];
 
 async function main() {

@@ -17,6 +17,7 @@ import {
   landPaymentUpdateSchema,
   transactionFormSchema,
   personalLoanFormSchema,
+  cashUseFormSchema,
   monthlySalaryFormSchema,
 } from "@/lib/validators";
 import {
@@ -30,6 +31,7 @@ import {
   deletePersonalLoan,
   setPersonalLoanStatus,
 } from "@/lib/services/personal-loans";
+import { createCashUse, deleteCashUse } from "@/lib/services/cash-uses";
 import {
   captureMonthlySnapshot,
   upsertFxRate,
@@ -622,6 +624,31 @@ export async function reopenPersonalLoanAction(id: string): Promise<ActionResult
 export async function deletePersonalLoanAction(id: string): Promise<ActionResult> {
   await deletePersonalLoan(id);
   revalidatePath("/loans");
+  return { ok: true, data: undefined };
+}
+
+export async function createCashUseAction(
+  formData: FormData,
+): Promise<ActionResult> {
+  const parsed = cashUseFormSchema.safeParse({
+    category: formData.get("category"),
+    label: formData.get("label"),
+    amount: formData.get("amount"),
+    currency: formData.get("currency"),
+    date: formData.get("date"),
+    notes: formData.get("notes") || undefined,
+  });
+  if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message };
+  await createCashUse(parsed.data);
+  revalidatePath("/dashboard");
+  revalidatePath("/uses");
+  return { ok: true, data: undefined };
+}
+
+export async function deleteCashUseAction(id: string): Promise<ActionResult> {
+  await deleteCashUse(id);
+  revalidatePath("/dashboard");
+  revalidatePath("/uses");
   return { ok: true, data: undefined };
 }
 
