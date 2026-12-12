@@ -1,6 +1,10 @@
 import { and, desc, eq, isNull } from "drizzle-orm";
 import { db } from "@/lib/db";
 import {
+  ensureCashUsesTable,
+  isMissingCashUsesTable,
+} from "@/lib/db/ensure-cash-uses";
+import {
   assets,
   cashUses,
   priceSnapshots,
@@ -49,11 +53,23 @@ export async function coinAmountToUsd(
 }
 
 export async function listCashUses(): Promise<CashUse[]> {
-  return db
-    .select()
-    .from(cashUses)
-    .where(isNull(cashUses.deletedAt))
-    .orderBy(desc(cashUses.date), desc(cashUses.createdAt));
+  return listCashUseRows({ order: true });
+}
+
+export async function listCashUseRows(opts?: {
+  order?: boolean;
+}): Promise<CashUse[]> {
+  try {
+    await ensureCashUsesTable();
+    const q = db.select().from(cashUses).where(isNull(cashUses.deletedAt));
+    if (opts?.order) {
+      return q.orderBy(desc(cashUses.date), desc(cashUses.createdAt));
+    }
+    return q;
+  } catch (err) {
+    if (isMissingCashUsesTable(err)) return [];
+    throw err;
+  }
 }
 
 export async function createCashUse(input: {
@@ -64,6 +80,7 @@ export async function createCashUse(input: {
   currency: "USD" | "BOB" | "EUR";
   notes?: string;
 }): Promise<CashUse> {
+  await ensureCashUsesTable();
   const { amountUsd, fxRate } = await fiatAmountToUsd(input.amount, input.currency);
   const [row] = await db
     .insert(cashUses)
@@ -83,6 +100,7 @@ export async function createCashUse(input: {
 }
 
 export async function deleteCashUse(id: string) {
+  await ensureCashUsesTable();
   await db
     .update(cashUses)
     .set({ deletedAt: new Date().toISOString(), updatedAt: new Date().toISOString() })
@@ -97,6 +115,7 @@ export async function recordCryptoLoanPaydown(input: {
   newDebt: number;
   date: string;
 }): Promise<void> {
+  await ensureCashUsesTable();
   const delta = input.previousDebt - input.newDebt;
   if (delta <= 1e-8) return;
   const sourceRef = `binance:${input.cryptoLoanId}:${input.previousDebt.toFixed(8)}`;

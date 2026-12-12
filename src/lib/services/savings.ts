@@ -1,12 +1,12 @@
 import { and, eq, gte, isNull } from "drizzle-orm";
 import { db } from "@/lib/db";
 import {
-  cashUses,
   incomeMonths,
   landPayments,
   transactions,
   userConfig,
 } from "@/lib/db/schema";
+import { listCashUseRows } from "@/lib/services/cash-uses";
 import { PORTFOLIO_START_DATE } from "@/lib/exchanges/binance";
 import { formatMonthYear, localISODate } from "@/lib/utils";
 
@@ -84,10 +84,7 @@ export async function getSavingsSummary(): Promise<SavingsSummary> {
     .select()
     .from(landPayments)
     .where(isNull(landPayments.deletedAt));
-  const uses = await db
-    .select()
-    .from(cashUses)
-    .where(isNull(cashUses.deletedAt));
+  const uses = await listCashUseRows();
 
   const investedByMonth = new Map<string, number>();
   for (const tx of txs) {

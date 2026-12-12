@@ -32,20 +32,19 @@ function resolveDatabaseUrl(): string {
   return url;
 }
 
-function createDb(): AppDatabase {
+export function getLibsqlClient(): Client {
+  if (globalThis.__portfolioClient) return globalThis.__portfolioClient;
   const url = resolveDatabaseUrl();
-  const client =
-    globalThis.__portfolioClient ??
-    createClient({
-      url,
-      authToken: databaseAuthToken(),
-    });
+  const client = createClient({
+    url,
+    authToken: databaseAuthToken(),
+  });
+  globalThis.__portfolioClient = client;
+  return client;
+}
 
-  if (process.env.NODE_ENV !== "production") {
-    globalThis.__portfolioClient = client;
-  }
-
-  return drizzle(client, { schema });
+function createDb(): AppDatabase {
+  return drizzle(getLibsqlClient(), { schema });
 }
 
 export const db: AppDatabase = globalThis.__portfolioDb ?? createDb();

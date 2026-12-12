@@ -1,4 +1,5 @@
 import { db } from "@/lib/db";
+import { ensureCashUsesTable, isMissingCashUsesTable } from "@/lib/db/ensure-cash-uses";
 import {
   assets,
   bankAccounts,
@@ -18,6 +19,9 @@ import {
 } from "@/lib/db/schema";
 
 export async function exportBackupJson(): Promise<string> {
+  await ensureCashUsesTable().catch((err) => {
+    if (!isMissingCashUsesTable(err)) throw err;
+  });
   const [
     assetRows,
     txRows,

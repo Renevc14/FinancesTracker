@@ -26,6 +26,7 @@ import {
   onBooksUsd,
   usedUsd,
 } from "../src/lib/services/allocated";
+import { isMissingCashUsesTable } from "../src/lib/db/ensure-cash-uses";
 import { buildFireProjection } from "../src/lib/mcp/tools/fire-map";
 import {
   buildMonthlySnapshot,
@@ -494,6 +495,8 @@ const allocated = buildAllocated({
     },
   },
 });
+assert.equal(isMissingCashUsesTable(new Error("SQLITE_ERROR: no such table: cash_uses")), true);
+assert.equal(isMissingCashUsesTable(new Error("other")), false);
 assert.equal(allocated.this_month.buckets.debt_usd, 200);
 assert.equal(allocated.this_month.used_usd, 1296);
 assert.equal(allocated.all_time.on_books_usd, 1050);
