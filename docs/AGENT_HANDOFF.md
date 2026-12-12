@@ -100,7 +100,7 @@ Client: `src/lib/exchanges/binance.ts`. Manager: `src/lib/exchanges/sync-manager
 ### Loans page
 
 - **Lent / borrowed (people):** manual `/loans/new`. Not synced.
-- **Binance crypto loans:** same Sync as Spot (`/sapi/v2/loan/flexible/ongoing/orders`, optional stable). Upsert; missing ongoing orders marked repaid. A drop in `totalDebt` (or a loan leaving the ongoing list) inserts a `cash_uses` debt row. Past paydowns before this feature are not reconstructed.
+- **Binance crypto loans:** same Sync as Spot (`/sapi/v2/loan/flexible/ongoing/orders`, optional stable). Upsert; missing ongoing orders marked repaid. Sync also pulls `/sapi/v2/loan/flexible/repay/history` into `cash_uses` (Debt paid). A drop in `totalDebt` still inserts a debt row when history is missing, with amount/date dedupe against history.
 
 ## What works today
 

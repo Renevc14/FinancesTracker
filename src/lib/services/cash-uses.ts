@@ -119,12 +119,8 @@ export async function recordCryptoLoanPaydown(input: {
   const delta = input.previousDebt - input.newDebt;
   if (delta <= 1e-8) return;
   const sourceRef = `binance:${input.cryptoLoanId}:${input.previousDebt.toFixed(8)}`;
-  const [existing] = await db
-    .select({ id: cashUses.id })
-    .from(cashUses)
-    .where(eq(cashUses.sourceRef, sourceRef))
-    .limit(1);
-  if (existing) return;
+  if (await cashUseSourceExists(sourceRef)) return;
+  if (await debtUseAmountExists(input.date, input.loanCoin, delta)) return;
   const { amountUsd, fxRate } = await coinAmountToUsd(input.loanCoin, delta);
   const coin = input.loanCoin.toUpperCase();
   await db.insert(cashUses).values({
@@ -139,4 +135,106 @@ export async function recordCryptoLoanPaydown(input: {
     sourceRef,
     notes: `Paid down ${delta} ${coin}`,
   });
+}
+
+/** Record one Binance Flexible Loan repayment from repay/history. Idempotent. */
+export async function recordBinanceLoanRepayment(input: {
+  externalRef: string;
+  loanCoin: string;
+  repayAmount: number;
+  date: string;
+  notes?: string;
+}): Promise<boolean> {
+  await ensureCashUsesTable();
+  if (input.repayAmount <= 1e-8) return false;
+  if (await cashUseSourceExists(input.externalRef)) return false;
+  if (await debtUseAmountExists(input.date, input.loanCoin, input.repayAmount)) {
+    return false;
+  }
+  const { amountUsd, fxRate } = await coinAmountToUsd(
+    input.loanCoin,
+    input.repayAmount,
+  );
+  const coin = input.loanCoin.toUpperCase();
+  await db.insert(cashUses).values({
+    date: input.date,
+    category: "debt",
+    label: `Binance ${coin} loan`,
+    amount: input.repayAmount,
+    currency: coin,
+    amountUsd,
+    fxRate,
+    source: "binance_loan",
+    sourceRef: input.externalRef,
+    notes: input.notes?.trim() || `Repaid ${input.repayAmount} ${coin}`,
+  });
+  return true;
+}
+
+/**
+ * Screenshot / known repayments before API sync. Safe to call on every ensure —
+ * unique source_ref + amount/date dedupe.
+ */
+export const KNOWN_BINANCE_LOAN_REPAYMENTS = [
+  {
+    externalRef: "binance-repay:screenshot:2026-10-30:104.17264",
+    loanCoin: "USDT",
+    repayAmount: 104.17264,
+    date: "2026-10-30",
+    notes: "Flexible Regular Repayment (Binance history)",
+  },
+  {
+    externalRef: "binance-repay:screenshot:2026-12-03:141.04152",
+    loanCoin: "USDT",
+    repayAmount: 141.04152,
+    date: "2026-12-03",
+    notes: "Flexible Regular Repayment (Binance history)",
+  },
+  {
+    externalRef: "binance-repay:screenshot:2026-12-04:200",
+    loanCoin: "USDT",
+    repayAmount: 200,
+    date: "2026-12-04",
+    notes: "Flexible Regular Repayment (Binance history)",
+  },
+] as const;
+
+export async function seedKnownBinanceLoanRepayments(): Promise<number> {
+  let inserted = 0;
+  for (const row of KNOWN_BINANCE_LOAN_REPAYMENTS) {
+    const ok = await recordBinanceLoanRepayment({ ...row });
+    if (ok) inserted += 1;
+  }
+  return inserted;
+}
+
+async function cashUseSourceExists(sourceRef: string): Promise<boolean> {
+  const [existing] = await db
+    .select({ id: cashUses.id })
+    .from(cashUses)
+    .where(eq(cashUses.sourceRef, sourceRef))
+    .limit(1);
+  return Boolean(existing);
+}
+
+async function debtUseAmountExists(
+  date: string,
+  currency: string,
+  amount: number,
+): Promise<boolean> {
+  const rows = await db
+    .select({
+      amount: cashUses.amount,
+      currency: cashUses.currency,
+    })
+    .from(cashUses)
+    .where(
+      and(
+        isNull(cashUses.deletedAt),
+        eq(cashUses.category, "debt"),
+        eq(cashUses.date, date),
+        eq(cashUses.currency, currency.toUpperCase()),
+      ),
+    );
+  return rows.some((row) => Math.abs(row.amount - amount) < 1e-6);
 }

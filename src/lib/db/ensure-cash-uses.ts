@@ -18,6 +18,7 @@ const CREATE_TABLE = `CREATE TABLE IF NOT EXISTS cash_uses (
 )`;
 
 let pending: Promise<void> | null = null;
+let seeded = false;
 
 export function isMissingCashUsesTable(err: unknown): boolean {
   const msg = err instanceof Error ? err.message : String(err);
@@ -32,6 +33,13 @@ export async function ensureCashUsesTable(): Promise<void> {
     });
   }
   await pending;
+  if (!seeded) {
+    seeded = true;
+    const { seedKnownBinanceLoanRepayments } = await import(
+      "@/lib/services/cash-uses"
+    );
+    await seedKnownBinanceLoanRepayments();
+  }
 }
 
 async function apply(): Promise<void> {
