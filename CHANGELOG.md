@@ -9,7 +9,7 @@ versioning follows [Semantic Versioning](https://semver.org/) where practical.
 
 ### Added
 
-- Binance Flexible Loan repayment history synced into Allocated (Debt paid); seeds the three known USDT repayments from Oct–Dec 2026 and Dec 4 contact lenses (Bs 2.200) as Other
+- Binance Flexible Loan repayment history synced into Allocated (Debt paid) via Sync; `scripts/add-cash-use.ts` for one-off manual uses
 - Home creates the `cash_uses` table on first load if Turso is missing it (fixes production crash after Allocated)
 - Home Allocated card (markets, lots, debt paid, education) instead of a duplicate Activity list; manual uses at `/uses`; Binance loan paydowns recorded when debt drops
 - Loading skeletons on Home, Activity, Lots, Loans, Settings, login, and forms; page enter motion; a thin nav progress bar; softer press states
