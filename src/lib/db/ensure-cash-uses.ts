@@ -35,10 +35,8 @@ export async function ensureCashUsesTable(): Promise<void> {
   await pending;
   if (!seeded) {
     seeded = true;
-    const { seedKnownBinanceLoanRepayments } = await import(
-      "@/lib/services/cash-uses"
-    );
-    await seedKnownBinanceLoanRepayments();
+    const { seedKnownCashUses } = await import("@/lib/services/cash-uses");
+    await seedKnownCashUses();
   }
 }
 

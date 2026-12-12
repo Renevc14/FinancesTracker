@@ -208,6 +208,65 @@ export async function seedKnownBinanceLoanRepayments(): Promise<number> {
   return inserted;
 }
 
+/** One-off purpose spends the owner already told Folio about. Idempotent. */
+export const KNOWN_MANUAL_CASH_USES = [
+  {
+    externalRef: "manual:2026-12-04:contact-lenses:2200-bob",
+    date: "2026-12-04",
+    category: "other" as const,
+    label: "Contact lenses",
+    amount: 2200,
+    currency: "BOB" as const,
+    notes: "Needed for vision",
+  },
+] as const;
+
+export async function seedKnownManualCashUses(): Promise<number> {
+  let inserted = 0;
+  for (const row of KNOWN_MANUAL_CASH_USES) {
+    const ok = await recordSeededCashUse(row);
+    if (ok) inserted += 1;
+  }
+  return inserted;
+}
+
+export async function seedKnownCashUses(): Promise<number> {
+  const debt = await seedKnownBinanceLoanRepayments();
+  const manual = await seedKnownManualCashUses();
+  return debt + manual;
+}
+
+async function recordSeededCashUse(input: {
+  externalRef: string;
+  date: string;
+  category: CashUseCategory;
+  label: string;
+  amount: number;
+  currency: "USD" | "BOB" | "EUR";
+  notes?: string;
+}): Promise<boolean> {
+  await ensureCashUsesTable();
+  if (input.amount <= 1e-8) return false;
+  if (await cashUseSourceExists(input.externalRef)) return false;
+  const { amountUsd, fxRate } = await fiatAmountToUsd(
+    input.amount,
+    input.currency,
+  );
+  await db.insert(cashUses).values({
+    date: input.date,
+    category: input.category,
+    label: input.label,
+    amount: input.amount,
+    currency: input.currency,
+    amountUsd,
+    fxRate,
+    source: "manual",
+    sourceRef: input.externalRef,
+    notes: input.notes?.trim() || null,
+  });
+  return true;
+}
+
 async function cashUseSourceExists(sourceRef: string): Promise<boolean> {
   const [existing] = await db
     .select({ id: cashUses.id })
