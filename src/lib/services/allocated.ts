@@ -9,13 +9,13 @@ import { listCashUseRows } from "@/lib/services/cash-uses";
 import { getSavingsSummary } from "@/lib/services/savings";
 import { localISODate } from "@/lib/utils";
 
+/** Home story: where salary cash went this period. */
 export type AllocatedBuckets = {
   marketsUsd: number;
   lotsUsd: number;
   debtUsd: number;
-  educationUsd: number;
-  otherUsd: number;
-  lateFeesUsd: number;
+  /** Purpose spending + lot late fees (cash that left). */
+  spendingUsd: number;
 };
 
 export type AllocatedPeriod = {
@@ -23,8 +23,14 @@ export type AllocatedPeriod = {
   salaryUsd: number;
   buckets: AllocatedBuckets;
   usedUsd: number;
+  /** Markets + lots + debt — still wealth / on the books. */
+  buildingUsd: number;
+  /** Alias of buildingUsd for older callers. */
   onBooksUsd: number;
+  spendingUsd: number;
   usedPct: number;
+  buildingPct: number;
+  spendingPct: number;
 };
 
 export type AllocatedSummary = {
@@ -37,9 +43,7 @@ export function emptyBuckets(): AllocatedBuckets {
     marketsUsd: 0,
     lotsUsd: 0,
     debtUsd: 0,
-    educationUsd: 0,
-    otherUsd: 0,
-    lateFeesUsd: 0,
+    spendingUsd: 0,
   };
 }
 
@@ -48,20 +52,28 @@ export function usedUsd(buckets: AllocatedBuckets): number {
     buckets.marketsUsd +
     buckets.lotsUsd +
     buckets.debtUsd +
-    buckets.educationUsd +
-    buckets.otherUsd +
-    buckets.lateFeesUsd
+    buckets.spendingUsd
   );
 }
 
 /** Markets + lots principal + debt paid — still wealth, not consumption. */
-export function onBooksUsd(buckets: AllocatedBuckets): number {
+export function buildingUsd(buckets: AllocatedBuckets): number {
   return buckets.marketsUsd + buckets.lotsUsd + buckets.debtUsd;
+}
+
+/** @deprecated Prefer buildingUsd */
+export function onBooksUsd(buckets: AllocatedBuckets): number {
+  return buildingUsd(buckets);
 }
 
 export function usedPct(used: number, salary: number): number {
   if (salary <= 0) return 0;
   return (used / salary) * 100;
+}
+
+function sharePct(part: number, whole: number): number {
+  if (whole <= 0) return 0;
+  return (part / whole) * 100;
 }
 
 function add(buckets: AllocatedBuckets, key: keyof AllocatedBuckets, amount: number) {
@@ -74,14 +86,24 @@ function period(
   buckets: AllocatedBuckets,
 ): AllocatedPeriod {
   const used = usedUsd(buckets);
+  const building = buildingUsd(buckets);
+  const spending = buckets.spendingUsd;
   return {
     yearMonth,
     salaryUsd,
     buckets,
     usedUsd: used,
-    onBooksUsd: onBooksUsd(buckets),
+    buildingUsd: building,
+    onBooksUsd: building,
+    spendingUsd: spending,
     usedPct: usedPct(used, salaryUsd),
+    buildingPct: sharePct(building, used),
+    spendingPct: sharePct(spending, used),
   };
+}
+
+function isDebtUse(category: string): boolean {
+  return category === "debt";
 }
 
 export async function getAllocatedSummary(): Promise<AllocatedSummary> {
@@ -103,18 +125,19 @@ export async function getAllocatedSummary(): Promise<AllocatedSummary> {
   }
 
   for (const pay of pays) {
-    const key = isLandPrincipalConcept(pay.concept) ? "lotsUsd" : "lateFeesUsd";
-    add(all, key, pay.amountUsd);
-    if (pay.date.slice(0, 7) === thisKey) add(month, key, pay.amountUsd);
+    if (isLandPrincipalConcept(pay.concept)) {
+      add(all, "lotsUsd", pay.amountUsd);
+      if (pay.date.slice(0, 7) === thisKey) add(month, "lotsUsd", pay.amountUsd);
+    } else {
+      add(all, "spendingUsd", pay.amountUsd);
+      if (pay.date.slice(0, 7) === thisKey) {
+        add(month, "spendingUsd", pay.amountUsd);
+      }
+    }
   }
 
   for (const use of uses) {
-    const key =
-      use.category === "debt"
-        ? "debtUsd"
-        : use.category === "education"
-          ? "educationUsd"
-          : "otherUsd";
+    const key = isDebtUse(use.category) ? "debtUsd" : "spendingUsd";
     add(all, key, use.amountUsd);
     if (use.date.slice(0, 7) === thisKey) add(month, key, use.amountUsd);
   }

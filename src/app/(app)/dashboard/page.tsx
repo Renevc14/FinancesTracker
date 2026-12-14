@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { AllocatedChart } from "@/components/charts/allocated-chart";
 import { AllocationChart } from "@/components/charts/allocation-chart";
 import { CostValueChart } from "@/components/charts/cost-value-chart";
 import { NavHistoryChart } from "@/components/charts/nav-history-chart";
@@ -9,7 +10,6 @@ import { HoldingsList } from "@/components/holdings/holdings-list";
 import { daysUntil } from "@/lib/services/market";
 import {
   getAllocatedSummary,
-  type AllocatedBuckets,
   type AllocatedPeriod,
 } from "@/lib/services/allocated";
 import { getPortfolioHistory } from "@/lib/services/history";
@@ -183,20 +183,6 @@ export default async function DashboardPage() {
   );
 }
 
-const ALLOCATED_ROWS: Array<{
-  key: keyof AllocatedBuckets;
-  label: string;
-  always?: boolean;
-  muted?: boolean;
-}> = [
-  { key: "marketsUsd", label: "Markets", always: true },
-  { key: "lotsUsd", label: "Lots", always: true },
-  { key: "debtUsd", label: "Debt paid", always: true },
-  { key: "educationUsd", label: "Education", always: true },
-  { key: "otherUsd", label: "Other" },
-  { key: "lateFeesUsd", label: "Lot late fees", muted: true },
-];
-
 function AllocatedCard({
   thisMonth,
   allTime,
@@ -209,7 +195,7 @@ function AllocatedCard({
   return (
     <section className="space-y-3">
       <div className="flex items-baseline justify-between px-0.5">
-        <h2 className="ios-title">Allocated</h2>
+        <h2 className="ios-title">Where cash went</h2>
         <div className="flex items-center gap-3">
           <Link
             href="/uses"
@@ -236,10 +222,10 @@ function AllocatedCard({
           </p>
         </div>
         <Progress value={thisMonth.usedPct} />
-        <AllocatedRows buckets={thisMonth.buckets} money={money} />
+        <AllocatedChart period={thisMonth} money={money} />
         <p className="text-[13px] leading-snug text-[var(--muted)]">
-          Debt paid is not a loss — the loan is smaller. Education is spent on
-          purpose.
+          Building stays on the books (markets, lots, debt paid). Spending left
+          your accounts on purpose — labels live under All.
         </p>
         <div className="border-t border-[var(--separator)] pt-3">
           <div className="flex items-baseline justify-between gap-3">
@@ -249,41 +235,12 @@ function AllocatedCard({
             </p>
           </div>
           <p className="mt-1 text-[13px] text-[var(--muted)]">
-            {money(allTime.onBooksUsd)} still on the books (markets, lots, debt
-            paid)
+            {money(allTime.buildingUsd)} building · {money(allTime.spendingUsd)}{" "}
+            spending
           </p>
         </div>
       </div>
     </section>
-  );
-}
-
-function AllocatedRows({
-  buckets,
-  money,
-}: {
-  buckets: AllocatedBuckets;
-  money: (usd: number) => string;
-}) {
-  return (
-    <ul className="space-y-2">
-      {ALLOCATED_ROWS.filter(
-        (row) => row.always || buckets[row.key] >= 0.005,
-      ).map((row) => (
-        <li key={row.key} className="flex items-baseline justify-between gap-3">
-          <p
-            className={`text-[15px] ${row.muted ? "text-[var(--muted)]" : "text-[var(--ink-soft)]"}`}
-          >
-            {row.label}
-          </p>
-          <p
-            className={`money text-[15px] font-semibold ${row.muted ? "text-[var(--muted)]" : ""}`}
-          >
-            {money(buckets[row.key])}
-          </p>
-        </li>
-      ))}
-    </ul>
   );
 }
 

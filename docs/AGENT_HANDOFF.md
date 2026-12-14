@@ -100,15 +100,15 @@ Client: `src/lib/exchanges/binance.ts`. Manager: `src/lib/exchanges/sync-manager
 ### Loans page
 
 - **Lent / borrowed (people):** manual `/loans/new`. Not synced.
-- **Binance crypto loans:** same Sync as Spot (`/sapi/v2/loan/flexible/ongoing/orders`, optional stable). Upsert; missing ongoing orders marked repaid. Sync also pulls `/sapi/v2/loan/flexible/repay/history` into `cash_uses` (Debt paid). A drop in `totalDebt` still inserts a debt row when history is missing, with amount/date dedupe against history. Manual uses (education, lenses, etc.) go through `/uses/new` or `scripts/add-cash-use.ts` — never hardcoded in source.
+- **Binance crypto loans:** same Sync as Spot (`/sapi/v2/loan/flexible/ongoing/orders`, optional stable). Upsert; missing ongoing orders marked repaid. Sync also pulls `/sapi/v2/loan/flexible/repay/history` into `cash_uses` (Debt / Building). A drop in `totalDebt` still inserts a debt row when history is missing, with amount/date dedupe against history. Manual spending (university, lenses, etc.) goes through `/uses/new` or `scripts/add-cash-use.ts` — never hardcoded in source.
 
 ## What works today
 
 - Auth (server action login) + optional TOTP (`AUTH_TOTP_SECRET`)
 - Transactions CRUD; Activity Earn filter (off by default)
 - Land: mark-to-market Bs/m², payment CRUD, receipts, discounts
-- Dashboard KPIs, allocation, currency toggle, cost vs value chart, savings vs salary, Allocated (where cash went)
-- Manual cash uses (`/uses`) for education, extra debt payments, and other purpose spending; Binance loan drops become debt uses on sync
+- Dashboard KPIs, allocation, currency toggle, cost vs value chart, savings vs salary, Where cash went (Building vs Spending)
+- Manual cash uses (`/uses`): Debt or Spending (+ label); Binance loan drops become debt uses on sync
 - Bank cash in NAV; CoinGecko/Yahoo prices + live USD/EUR FX (BOB paralelo still manual)
 - Monthly snapshots (Settings → Snapshots) + daily cron
 - Settings: assets, FX, API credentials (encrypted), banks, JSON backup, salary-from-month
