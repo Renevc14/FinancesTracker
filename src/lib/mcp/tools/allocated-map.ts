@@ -33,6 +33,8 @@ export type AllocatedResult = {
   as_of: string;
   this_month: AllocatedPeriodMcp;
   all_time: AllocatedPeriodMcp;
+  /** Chronological months (portfolio start → today). */
+  months: AllocatedPeriodMcp[];
 };
 
 function mapBuckets(b: AllocatedSummary["thisMonth"]["buckets"]): AllocatedBucketsMcp {
@@ -67,5 +69,6 @@ export function buildAllocated(input: {
     as_of: input.asOf,
     this_month: mapPeriod(input.summary.thisMonth),
     all_time: mapPeriod(input.summary.allTime),
+    months: input.summary.months.map(mapPeriod),
   };
 }
