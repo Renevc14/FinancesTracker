@@ -7,9 +7,14 @@ versioning follows [Semantic Versioning](https://semver.org/) where practical.
 
 ## [Unreleased]
 
+### Fixed
+
+- Home React #441: Allocated donut was passed a Server→Client `money()` callback (not serializable). Charts take `currency`/`fx` instead; 6-month Building/Spending bars restored.
+
 ### Changed
 
 - Home “Where cash went”: Building vs Spending donut (markets / lots / debt / spending). Education, other, and lot late fees fold into Spending; labels stay on `/uses`
+- Where cash went: stacked Building/Spending bars for a 6-month window with ‹ › to browse earlier months
 
 ### Added
 

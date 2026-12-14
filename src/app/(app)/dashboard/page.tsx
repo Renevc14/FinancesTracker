@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { AllocatedChart } from "@/components/charts/allocated-chart";
+import { AllocatedMonthlyChart } from "@/components/charts/allocated-monthly-chart";
 import { AllocationChart } from "@/components/charts/allocation-chart";
 import { CostValueChart } from "@/components/charts/cost-value-chart";
 import { NavHistoryChart } from "@/components/charts/nav-history-chart";
@@ -80,7 +81,10 @@ export default async function DashboardPage() {
       <AllocatedCard
         thisMonth={allocated.thisMonth}
         allTime={allocated.allTime}
+        months={allocated.months}
         money={money}
+        currency={cur}
+        fx={fx}
       />
 
       <section className="ios-group">
@@ -186,11 +190,17 @@ export default async function DashboardPage() {
 function AllocatedCard({
   thisMonth,
   allTime,
+  months,
   money,
+  currency,
+  fx,
 }: {
   thisMonth: AllocatedPeriod;
   allTime: AllocatedPeriod;
+  months: AllocatedPeriod[];
   money: (usd: number) => string;
+  currency: string;
+  fx: number;
 }) {
   return (
     <section className="space-y-3">
@@ -222,7 +232,9 @@ function AllocatedCard({
           </p>
         </div>
         <Progress value={thisMonth.usedPct} />
-        <AllocatedChart period={thisMonth} money={money} />
+        {/* Client charts must get currency/fx — never a money() callback (RSC #441). */}
+        <AllocatedChart period={thisMonth} currency={currency} fx={fx} />
+        <AllocatedMonthlyChart months={months} currency={currency} fx={fx} />
         <p className="text-[13px] leading-snug text-[var(--muted)]">
           Building stays on the books (markets, lots, debt paid). Spending left
           your accounts on purpose — labels live under All.
