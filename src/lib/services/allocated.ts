@@ -7,7 +7,7 @@ import {
 } from "@/lib/db/schema";
 import { listCashUseRows } from "@/lib/services/cash-uses";
 import { getSavingsSummary } from "@/lib/services/savings";
-import { localISODate } from "@/lib/utils";
+import { formatMonthYear, localISODate } from "@/lib/utils";
 
 /** Home story: where salary cash went this period. */
 export type AllocatedBuckets = {
@@ -20,6 +20,7 @@ export type AllocatedBuckets = {
 
 export type AllocatedPeriod = {
   yearMonth: string;
+  label: string;
   salaryUsd: number;
   buckets: AllocatedBuckets;
   usedUsd: number;
@@ -36,6 +37,8 @@ export type AllocatedPeriod = {
 export type AllocatedSummary = {
   thisMonth: AllocatedPeriod;
   allTime: AllocatedPeriod;
+  /** Chronological months from portfolio start through today (same span as Saved). */
+  months: AllocatedPeriod[];
 };
 
 export function emptyBuckets(): AllocatedBuckets {
@@ -90,6 +93,10 @@ function period(
   const spending = buckets.spendingUsd;
   return {
     yearMonth,
+    label:
+      yearMonth === "all"
+        ? "All time"
+        : formatMonthYear(`${yearMonth}-01`),
     salaryUsd,
     buckets,
     usedUsd: used,
@@ -114,36 +121,48 @@ export async function getAllocatedSummary(): Promise<AllocatedSummary> {
     listCashUseRows(),
   ]);
 
-  const thisKey = localISODate().slice(0, 7);
-  const month = emptyBuckets();
+  const byMonth = new Map<string, AllocatedBuckets>();
+  const ensure = (key: string) => {
+    let row = byMonth.get(key);
+    if (!row) {
+      row = emptyBuckets();
+      byMonth.set(key, row);
+    }
+    return row;
+  };
+
   const all = emptyBuckets();
 
   for (const tx of txs) {
     if (tx.type !== "buy") continue;
     add(all, "marketsUsd", tx.totalUsd);
-    if (tx.date.slice(0, 7) === thisKey) add(month, "marketsUsd", tx.totalUsd);
+    add(ensure(tx.date.slice(0, 7)), "marketsUsd", tx.totalUsd);
   }
 
   for (const pay of pays) {
-    if (isLandPrincipalConcept(pay.concept)) {
-      add(all, "lotsUsd", pay.amountUsd);
-      if (pay.date.slice(0, 7) === thisKey) add(month, "lotsUsd", pay.amountUsd);
-    } else {
-      add(all, "spendingUsd", pay.amountUsd);
-      if (pay.date.slice(0, 7) === thisKey) {
-        add(month, "spendingUsd", pay.amountUsd);
-      }
-    }
+    const key = isLandPrincipalConcept(pay.concept) ? "lotsUsd" : "spendingUsd";
+    add(all, key, pay.amountUsd);
+    add(ensure(pay.date.slice(0, 7)), key, pay.amountUsd);
   }
 
   for (const use of uses) {
     const key = isDebtUse(use.category) ? "debtUsd" : "spendingUsd";
     add(all, key, use.amountUsd);
-    if (use.date.slice(0, 7) === thisKey) add(month, key, use.amountUsd);
+    add(ensure(use.date.slice(0, 7)), key, use.amountUsd);
   }
 
+  const months = savings.months.map((m) =>
+    period(m.yearMonth, m.salaryUsd, byMonth.get(m.yearMonth) ?? emptyBuckets()),
+  );
+
+  const thisKey = localISODate().slice(0, 7);
+  const thisMonth =
+    months.find((m) => m.yearMonth === thisKey) ??
+    period(thisKey, savings.current.salaryUsd, emptyBuckets());
+
   return {
-    thisMonth: period(thisKey, savings.current.salaryUsd, month),
+    thisMonth,
     allTime: period("all", savings.totalSalaryUsd, all),
+    months,
   };
 }

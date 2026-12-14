@@ -1,6 +1,7 @@
 "use client";
 
 import type { AllocatedBuckets, AllocatedPeriod } from "@/lib/services/allocated";
+import { formatMoney } from "@/lib/utils";
 
 const SEGMENTS: Array<{
   key: keyof AllocatedBuckets;
@@ -16,11 +17,14 @@ const SEGMENTS: Array<{
 
 export function AllocatedChart({
   period,
-  money,
+  currency = "USD",
+  fx = 1,
 }: {
   period: AllocatedPeriod;
-  money: (usd: number) => string;
+  currency?: string;
+  fx?: number;
 }) {
+  const money = (usd: number) => formatMoney(usd * fx, currency);
   const chartData = SEGMENTS.map((seg) => ({
     ...seg,
     amount: period.buckets[seg.key],
