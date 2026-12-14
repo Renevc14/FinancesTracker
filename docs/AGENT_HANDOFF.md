@@ -107,7 +107,7 @@ Client: `src/lib/exchanges/binance.ts`. Manager: `src/lib/exchanges/sync-manager
 - Auth (server action login) + optional TOTP (`AUTH_TOTP_SECRET`)
 - Transactions CRUD; Activity Earn filter (off by default)
 - Land: mark-to-market Bs/m², payment CRUD, receipts, discounts
-- Dashboard KPIs, allocation, currency toggle, cost vs value chart, savings vs salary, Where cash went (Building vs Spending)
+- Dashboard KPIs, allocation, currency toggle, cost vs value chart, savings vs salary, Where cash went (Building vs Spending donut + 6-month stacked bars)
 - Manual cash uses (`/uses`): Debt or Spending (+ label); Binance loan drops become debt uses on sync
 - Bank cash in NAV; CoinGecko/Yahoo prices + live USD/EUR FX (BOB paralelo still manual)
 - Monthly snapshots (Settings → Snapshots) + daily cron

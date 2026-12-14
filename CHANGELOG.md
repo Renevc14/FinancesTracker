@@ -10,6 +10,7 @@ versioning follows [Semantic Versioning](https://semver.org/) where practical.
 ### Changed
 
 - Home “Where cash went”: Building vs Spending donut (markets / lots / debt / spending). Education, other, and lot late fees fold into Spending; labels stay on `/uses`
+- Where cash went: stacked Building/Spending bars for a 6-month window with ‹ › to browse earlier months
 
 ### Added
 
