@@ -473,31 +473,33 @@ buckets.debtUsd = 200;
 buckets.spendingUsd = 246; // education + late fees folded into spending
 assert.equal(usedUsd(buckets), 1296);
 assert.equal(onBooksUsd(buckets), 1050);
-const allocatedPeriod = {
-  yearMonth: "2026-12",
-  label: "December 2026",
-  salaryUsd: 2300,
-  buckets,
-  usedUsd: 1296,
-  buildingUsd: 1050,
-  onBooksUsd: 1050,
-  spendingUsd: 246,
-  usedPct: (1296 / 2300) * 100,
-  buildingPct: (1050 / 1296) * 100,
-  spendingPct: (246 / 1296) * 100,
-};
 const allocated = buildAllocated({
   asOf: "2026-12-12T10:00:00-04:00",
   summary: {
-    thisMonth: allocatedPeriod,
-    allTime: {
-      ...allocatedPeriod,
-      yearMonth: "all",
-      label: "All time",
-      salaryUsd: 20000,
-      usedPct: (1296 / 20000) * 100,
+    thisMonth: {
+      yearMonth: "2026-12",
+      salaryUsd: 2300,
+      buckets,
+      usedUsd: 1296,
+      buildingUsd: 1050,
+      onBooksUsd: 1050,
+      spendingUsd: 246,
+      usedPct: (1296 / 2300) * 100,
+      buildingPct: (1050 / 1296) * 100,
+      spendingPct: (246 / 1296) * 100,
     },
-    months: [allocatedPeriod],
+    allTime: {
+      yearMonth: "all",
+      salaryUsd: 20000,
+      buckets,
+      usedUsd: 1296,
+      buildingUsd: 1050,
+      onBooksUsd: 1050,
+      spendingUsd: 246,
+      usedPct: (1296 / 20000) * 100,
+      buildingPct: (1050 / 1296) * 100,
+      spendingPct: (246 / 1296) * 100,
+    },
   },
 });
 assert.equal(isMissingCashUsesTable(new Error("SQLITE_ERROR: no such table: cash_uses")), true);
