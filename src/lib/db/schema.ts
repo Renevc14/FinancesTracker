@@ -571,7 +571,13 @@ export const personalLoans = sqliteTable("personal_loans", {
   ...timestamps,
 });
 
-export const cashUseCategories = ["debt", "education", "other"] as const;
+/** debt = loan paydowns (still building). spending = cash out. education/other kept for legacy rows. */
+export const cashUseCategories = [
+  "debt",
+  "spending",
+  "education",
+  "other",
+] as const;
 export type CashUseCategory = (typeof cashUseCategories)[number];
 
 export const cashUseSources = ["manual", "binance_loan"] as const;

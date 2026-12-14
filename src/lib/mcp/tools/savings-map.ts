@@ -7,7 +7,7 @@ export const SAVINGS_DESCRIPTION = `Returns the savings rate: invested this wind
 Semantics (do not infer otherwise):
 - Default currency is USD (salary and invested are stored in USD).
 - invested = buys (crypto/stocks) + lot payments when include_lots_as_savings=true (default) + debt paydowns (Binance loan drops and manual debt uses). Lot payments include mora/late_fee, matching Home today — mora is cash out even though it does not reduce remaining principal.
-- Education and other cash uses are NOT savings.
+- Spending cash uses (and legacy education/other) are NOT savings.
 - Personal loans (lent to people) are never savings.
 - months_back default 12, max 60, slices the Home monthly series (from portfolio start). all_time is the Home headline across every tracked month.
 - Do not recompute from salary trailing average.`;

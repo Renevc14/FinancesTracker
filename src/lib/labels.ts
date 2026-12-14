@@ -46,9 +46,10 @@ export function landStatusLabel(value: string): string {
 }
 
 export const CASH_USE_CATEGORY_LABELS: Record<CashUseCategory, string> = {
-  debt: "Debt paid",
-  education: "Education",
-  other: "Other",
+  debt: "Debt",
+  spending: "Spending",
+  education: "Spending",
+  other: "Spending",
 };
 
 export function cashUseCategoryLabel(value: string): string {

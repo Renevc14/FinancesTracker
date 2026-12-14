@@ -7,9 +7,13 @@ versioning follows [Semantic Versioning](https://semver.org/) where practical.
 
 ## [Unreleased]
 
+### Changed
+
+- Home “Where cash went”: Building vs Spending donut (markets / lots / debt / spending). Education, other, and lot late fees fold into Spending; labels stay on `/uses`
+
 ### Added
 
-- Binance Flexible Loan repayment history synced into Allocated (Debt paid) via Sync; `scripts/add-cash-use.ts` for one-off manual uses
+- Binance Flexible Loan repayment history synced into Allocated (Debt) via Sync; `scripts/add-cash-use.ts` for one-off manual uses
 - Home creates the `cash_uses` table on first load if Turso is missing it (fixes production crash after Allocated)
 - Home Allocated card (markets, lots, debt paid, education) instead of a duplicate Activity list; manual uses at `/uses`; Binance loan paydowns recorded when debt drops
 - Loading skeletons on Home, Activity, Lots, Loans, Settings, login, and forms; page enter motion; a thin nav progress bar; softer press states

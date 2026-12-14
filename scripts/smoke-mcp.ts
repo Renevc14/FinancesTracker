@@ -470,8 +470,7 @@ const buckets = emptyBuckets();
 buckets.marketsUsd = 400;
 buckets.lotsUsd = 450;
 buckets.debtUsd = 200;
-buckets.educationUsd = 190;
-buckets.lateFeesUsd = 56;
+buckets.spendingUsd = 246; // education + late fees folded into spending
 assert.equal(usedUsd(buckets), 1296);
 assert.equal(onBooksUsd(buckets), 1050);
 const allocated = buildAllocated({
@@ -482,24 +481,34 @@ const allocated = buildAllocated({
       salaryUsd: 2300,
       buckets,
       usedUsd: 1296,
+      buildingUsd: 1050,
       onBooksUsd: 1050,
+      spendingUsd: 246,
       usedPct: (1296 / 2300) * 100,
+      buildingPct: (1050 / 1296) * 100,
+      spendingPct: (246 / 1296) * 100,
     },
     allTime: {
       yearMonth: "all",
       salaryUsd: 20000,
       buckets,
       usedUsd: 1296,
+      buildingUsd: 1050,
       onBooksUsd: 1050,
+      spendingUsd: 246,
       usedPct: (1296 / 20000) * 100,
+      buildingPct: (1050 / 1296) * 100,
+      spendingPct: (246 / 1296) * 100,
     },
   },
 });
 assert.equal(isMissingCashUsesTable(new Error("SQLITE_ERROR: no such table: cash_uses")), true);
 assert.equal(isMissingCashUsesTable(new Error("other")), false);
 assert.equal(allocated.this_month.buckets.debt_usd, 200);
+assert.equal(allocated.this_month.buckets.spending_usd, 246);
 assert.equal(allocated.this_month.used_usd, 1296);
 assert.equal(allocated.all_time.on_books_usd, 1050);
+assert.equal(allocated.all_time.building_usd, 1050);
 
 assert.equal(yearsToFireGoal(0, 1200, 100, 0), 1);
 const fire = buildFireProjection({
