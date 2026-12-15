@@ -1,8 +1,9 @@
-import { and, desc, eq, inArray, isNull, lt, ne, or, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, isNull, like, lt, ne, or, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import {
   apiCredentials,
   assets,
+  cashUses,
   cryptoLoans,
   reconciliationLogs,
   syncJobs,
@@ -12,12 +13,13 @@ import {
 } from "@/lib/db/schema";
 import { decryptSecret } from "@/lib/crypto/encryption";
 import {
+  recordBinanceLoanBorrow,
   recordBinanceLoanRepayment,
   recordCryptoLoanPaydown,
 } from "@/lib/services/cash-uses";
 import { getPortfolioDashboard } from "@/lib/services/portfolio";
 import { localISODate } from "@/lib/utils";
-import type { LoanRepayment } from "./types";
+import type { LoanBorrow, LoanRepayment } from "./types";
 import {
   BinanceClient,
   PORTFOLIO_START_DATE,
@@ -171,10 +173,14 @@ export async function runSync(
       recordsFetched +=
         custody.rewards.length +
         custody.loans.length +
-        custody.repayments.length;
+        custody.repayments.length +
+        custody.borrows.length;
       const rewardsImported = await importRewards(custody.rewards);
       recordsNew += rewardsImported.newCount;
       recordsDuplicate += rewardsImported.dupCount;
+      const borrowImported = await persistLoanBorrows(custody.borrows);
+      recordsNew += borrowImported.newCount;
+      recordsDuplicate += borrowImported.dupCount;
       await persistLoans(custody.loans);
       const repayImported = await persistLoanRepayments(custody.repayments);
       recordsNew += repayImported.newCount;
@@ -183,7 +189,7 @@ export async function runSync(
       await db.insert(syncLogs).values({
         syncJobId: job.id,
         level: custody.warnings.length > 0 ? "warn" : "info",
-        message: `Custody: ${custody.wallets.length} assets, ${custody.loans.length} loans, ${repayImported.newCount} repayments new / ${repayImported.dupCount} dup, Earn ${rewardsImported.newCount} new / ${rewardsImported.dupCount} dup.${custody.warnings.length ? ` Warnings: ${custody.warnings.join(" · ")}` : ""}`,
+        message: `Custody: ${custody.wallets.length} assets, ${custody.loans.length} loans, ${borrowImported.newCount} borrows new / ${borrowImported.dupCount} dup, ${repayImported.newCount} repayments new / ${repayImported.dupCount} dup, Earn ${rewardsImported.newCount} new / ${rewardsImported.dupCount} dup.${custody.warnings.length ? ` Warnings: ${custody.warnings.join(" · ")}` : ""}`,
       });
     }
 
@@ -481,6 +487,48 @@ async function persistLoanRepayments(repayments: LoanRepayment[]) {
     else dupCount += 1;
   }
   return { newCount, dupCount };
+}
+
+async function persistLoanBorrows(borrows: LoanBorrow[]) {
+  let newCount = 0;
+  let dupCount = 0;
+  const coinsWithHistory = new Set<string>();
+  for (const borrow of borrows) {
+    const date = new Date(borrow.borrowTimeMs).toISOString().slice(0, 10);
+    const inserted = await recordBinanceLoanBorrow({
+      externalRef: borrow.externalRef,
+      loanCoin: borrow.loanCoin,
+      borrowAmount: borrow.borrowAmount,
+      date,
+      notes: `Flexible Loan Borrow`,
+    });
+    if (inserted) {
+      newCount += 1;
+      coinsWithHistory.add(borrow.loanCoin.toUpperCase());
+    } else dupCount += 1;
+  }
+  if (coinsWithHistory.size > 0) {
+    await clearSeedLoanBorrows([...coinsWithHistory]);
+  }
+  return { newCount, dupCount };
+}
+
+/** Drop one-off seed loan_in rows once real Binance borrow history lands. */
+async function clearSeedLoanBorrows(loanCoins: string[]) {
+  const now = new Date().toISOString();
+  for (const coin of loanCoins) {
+    await db
+      .update(cashUses)
+      .set({ deletedAt: now, updatedAt: now })
+      .where(
+        and(
+          eq(cashUses.source, "binance_loan_borrow"),
+          eq(cashUses.currency, coin),
+          isNull(cashUses.deletedAt),
+          like(cashUses.sourceRef, "binance-borrow-seed:%"),
+        ),
+      );
+  }
 }
 
 async function persistWallets(wallets: WalletBreakdown[]) {

@@ -486,6 +486,8 @@ const allocatedPeriod = {
   yearMonth: "2026-12",
   label: "December 2026",
   salaryUsd: 2300,
+  loanProceedsUsd: 0,
+  availableUsd: 2300,
   buckets,
   usedUsd: 2300,
   buildingUsd: 850,
@@ -499,6 +501,13 @@ const allocatedPeriod = {
   lentPct: (100 / 2300) * 100,
   growthPct: (390 / 2300) * 100,
   livingPct: (960 / 2300) * 100,
+  inflows: [] as Array<{
+    id: string;
+    date: string;
+    kind: "loan_in";
+    label: string;
+    amountUsd: number;
+  }>,
   movements: [
     {
       id: "tx:1",

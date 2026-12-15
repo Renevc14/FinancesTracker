@@ -574,19 +574,25 @@ export const personalLoans = sqliteTable("personal_loans", {
 /**
  * debt = loan paydowns (Growth band; still counts in Saved).
  * growth = education, gear, etc. living = lifestyle.
+ * loan_in = borrowed proceeds (income for Where cash went; not an outflow).
  * spending/education/other kept for legacy rows.
  */
 export const cashUseCategories = [
   "debt",
   "growth",
   "living",
+  "loan_in",
   "spending",
   "education",
   "other",
 ] as const;
 export type CashUseCategory = (typeof cashUseCategories)[number];
 
-export const cashUseSources = ["manual", "binance_loan"] as const;
+export const cashUseSources = [
+  "manual",
+  "binance_loan",
+  "binance_loan_borrow",
+] as const;
 export type CashUseSource = (typeof cashUseSources)[number];
 
 /** Cash spent on purpose that is not a market buy or lot payment (those already have tables). */
