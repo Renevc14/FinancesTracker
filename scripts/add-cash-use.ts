@@ -2,7 +2,7 @@
  * One-off CLI to insert a cash_uses row (local SQLite or Turso).
  *
  *   npx tsx --env-file=.env.local scripts/add-cash-use.ts \
- *     --date 2026-12-04 --category spending --label "Contact lenses" \
+ *     --date 2026-12-04 --category living --label "Contact lenses" \
  *     --amount 2200 --currency BOB --notes "Needed for vision"
  */
 import { createCashUse } from "../src/lib/services/cash-uses";
@@ -28,12 +28,18 @@ async function main() {
 
   if (!date || !category || !label || !Number.isFinite(amount) || amount <= 0) {
     console.error(
-      "Usage: --date YYYY-MM-DD --category debt|spending --label TEXT --amount N [--currency USD|BOB|EUR] [--notes TEXT]",
+      "Usage: --date YYYY-MM-DD --category debt|growth|living --label TEXT --amount N [--currency USD|BOB|EUR] [--notes TEXT]",
     );
     process.exit(1);
   }
-  if (!["debt", "spending", "education", "other"].includes(category)) {
-    console.error("category must be debt | spending (education|other accepted as legacy)");
+  if (
+    !["debt", "growth", "living", "spending", "education", "other"].includes(
+      category,
+    )
+  ) {
+    console.error(
+      "category must be debt | growth | living (spending|education|other accepted as legacy)",
+    );
     process.exit(1);
   }
   if (!["USD", "BOB", "EUR"].includes(currency)) {

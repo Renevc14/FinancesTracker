@@ -571,9 +571,15 @@ export const personalLoans = sqliteTable("personal_loans", {
   ...timestamps,
 });
 
-/** debt = loan paydowns (still building). spending = cash out. education/other kept for legacy rows. */
+/**
+ * debt = loan paydowns (Growth band; still counts in Saved).
+ * growth = education, gear, etc. living = lifestyle.
+ * spending/education/other kept for legacy rows.
+ */
 export const cashUseCategories = [
   "debt",
+  "growth",
+  "living",
   "spending",
   "education",
   "other",

@@ -236,8 +236,9 @@ function AllocatedCard({
         <AllocatedChart period={thisMonth} currency={currency} fx={fx} />
         <AllocatedMonthlyChart months={months} currency={currency} fx={fx} />
         <p className="text-[13px] leading-snug text-[var(--muted)]">
-          Building stays on the books. Lent is money you expect back. Unassigned
-          salary folds into Spending — Saved vs salary is unchanged.
+          Building is portfolio (markets, lots). Growth is debt, school, gear —
+          not gone. Lent is receivable. Unassigned salary folds into Living.
+          Saved vs salary still counts debt paydowns.
         </p>
         <div className="border-t border-[var(--separator)] pt-3">
           <div className="flex items-baseline justify-between gap-3">
@@ -248,7 +249,8 @@ function AllocatedCard({
           </div>
           <p className="mt-1 text-[13px] text-[var(--muted)]">
             {money(allTime.buildingUsd)} building · {money(allTime.lentUsd)} lent
-            · {money(allTime.spendingUsd)} spending
+            · {money(allTime.growthUsd)} growth · {money(allTime.livingUsd)}{" "}
+            living
           </p>
         </div>
       </div>
