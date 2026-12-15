@@ -1,9 +1,10 @@
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq, inArray, isNull, or } from "drizzle-orm";
 import { db } from "@/lib/db";
 import {
   assets,
   bankAccounts,
   bankBalanceSnapshots,
+  cashUses,
   cryptoLoans,
   landContracts,
   landPayments,
@@ -214,12 +215,51 @@ export async function getPortfolioHistory(current: {
   const bankSnaps = await db.select().from(bankBalanceSnapshots);
   bankSnaps.sort((a, b) => a.date.localeCompare(b.date));
 
-  const loans = await db
+    const openLoans = await db
     .select()
     .from(cryptoLoans)
     .where(
       and(eq(cryptoLoans.status, "ongoing"), isNull(cryptoLoans.deletedAt)),
     );
+
+  // Reconstruct debt by date from Binance borrow/repay cash uses so history
+  // does not subtract today's open balance from months before the loan existed.
+  const loanCash = await db
+    .select()
+    .from(cashUses)
+    .where(
+      and(
+        isNull(cashUses.deletedAt),
+        or(
+          eq(cashUses.source, "binance_loan_borrow"),
+          eq(cashUses.source, "binance_loan"),
+        ),
+        inArray(cashUses.category, ["loan_in", "debt"]),
+      ),
+    );
+  loanCash.sort((a, b) => a.date.localeCompare(b.date));
+
+  type DebtDelta = { date: string; coin: string; delta: number };
+  const debtEvents: DebtDelta[] = [];
+  const coinsWithBorrow = new Set<string>();
+  for (const row of loanCash) {
+    const coin = row.currency.toUpperCase();
+    if (row.source === "binance_loan_borrow" && row.category === "loan_in") {
+      debtEvents.push({ date: row.date, coin, delta: row.amount });
+      coinsWithBorrow.add(coin);
+    } else if (row.source === "binance_loan" && row.category === "debt") {
+      debtEvents.push({ date: row.date, coin, delta: -row.amount });
+    }
+  }
+  // Fallback: ongoing loan with no borrow history → apply from created_at only.
+  for (const loan of openLoans) {
+    const coin = loan.loanCoin.toUpperCase();
+    if (coinsWithBorrow.has(coin)) continue;
+    const startDate = loan.createdAt.slice(0, 10);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(startDate)) continue;
+    debtEvents.push({ date: startDate, coin, delta: loan.totalDebt });
+  }
+  debtEvents.sort((a, b) => a.date.localeCompare(b.date));
 
   const today = localISODate();
   const firstDates = [
@@ -233,6 +273,8 @@ export async function getPortfolioHistory(current: {
   const invested = new Map<string, number>();
   let txCursor = 0;
   let payCursor = 0;
+  let debtCursor = 0;
+  const debtByCoin = new Map<string, number>();
 
   const points: NavHistoryPoint[] = [];
 
@@ -263,6 +305,11 @@ export async function getPortfolioHistory(current: {
     }
     while (payCursor < payments.length && payments[payCursor].date <= day) {
       payCursor += 1;
+    }
+    while (debtCursor < debtEvents.length && debtEvents[debtCursor].date <= day) {
+      const ev = debtEvents[debtCursor];
+      debtByCoin.set(ev.coin, (debtByCoin.get(ev.coin) ?? 0) + ev.delta);
+      debtCursor += 1;
     }
 
     let financialValue = 0;
@@ -323,17 +370,18 @@ export async function getPortfolioHistory(current: {
     }
 
     let debtUsd = 0;
-    for (const loan of loans) {
-      const ticker = loan.loanCoin.toUpperCase();
+    for (const [ticker, amount] of debtByCoin) {
+      const bal = Math.max(0, amount);
+      if (bal < 1e-8) continue;
       if (STABLE.has(ticker)) {
-        debtUsd += loan.totalDebt;
+        debtUsd += bal;
         continue;
       }
       const holding = financial.find((a) => a.ticker.toUpperCase() === ticker);
       const price = holding
         ? priceOnOrBefore(priceMap.get(holding.id) ?? [], day)
         : null;
-      debtUsd += price != null ? loan.totalDebt * price : loan.totalDebt;
+      debtUsd += price != null ? bal * price : bal;
     }
 
     const gross = financialValue + landValue + cashUsd;
