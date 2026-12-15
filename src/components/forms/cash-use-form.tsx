@@ -32,8 +32,9 @@ export function CashUseForm() {
     >
       <div className="space-y-2">
         <Label htmlFor="category">Kind</Label>
-        <Select id="category" name="category" defaultValue="spending">
-          <option value="spending">Spending</option>
+        <Select id="category" name="category" defaultValue="living">
+          <option value="living">Living</option>
+          <option value="growth">Growth</option>
           <option value="debt">Debt</option>
         </Select>
       </div>

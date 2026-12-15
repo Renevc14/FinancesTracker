@@ -95,7 +95,14 @@ export const personalLoanFormSchema = z.object({
 });
 
 export const cashUseFormSchema = z.object({
-  category: z.enum(["debt", "spending", "education", "other"]),
+  category: z.enum([
+    "debt",
+    "growth",
+    "living",
+    "spending",
+    "education",
+    "other",
+  ]),
   label: z.string().min(1).max(80),
   amount: z.coerce.number().positive(),
   currency: z.enum(["USD", "BOB", "EUR"]),

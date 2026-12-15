@@ -16,7 +16,8 @@ import { formatMoney } from "@/lib/utils";
 const WINDOW = 6;
 const BUILDING_COLOR = "#007AFF";
 const LENT_COLOR = "#34C759";
-const SPENDING_COLOR = "#8E8E93";
+const GROWTH_COLOR = "#AF52DE";
+const LIVING_COLOR = "#8E8E93";
 
 function ChartTooltip({
   active,
@@ -42,8 +43,8 @@ function ChartTooltip({
         {money(row.usedUsd)} of {money(row.salaryUsd)}
       </p>
       <p className="mt-1 text-[12px] text-[var(--muted)]">
-        Building {money(row.buildingUsd)} · Lent {money(row.lentUsd)} · Spending{" "}
-        {money(row.spendingUsd)}
+        Building {money(row.buildingUsd)} · Lent {money(row.lentUsd)} · Growth{" "}
+        {money(row.growthUsd)} · Living {money(row.livingUsd)}
       </p>
       <p className="mt-0.5 text-[11px] text-[var(--muted)]">
         Markets {money(row.buckets.marketsUsd)} · Lots{" "}
@@ -137,9 +138,16 @@ export function AllocatedMonthlyChart({
         <span className="inline-flex items-center gap-1.5">
           <span
             className="size-2 rounded-full"
-            style={{ background: SPENDING_COLOR }}
+            style={{ background: GROWTH_COLOR }}
           />
-          Spending
+          Growth
+        </span>
+        <span className="inline-flex items-center gap-1.5">
+          <span
+            className="size-2 rounded-full"
+            style={{ background: LIVING_COLOR }}
+          />
+          Living
         </span>
       </div>
 
@@ -187,9 +195,15 @@ export function AllocatedMonthlyChart({
                 maxBarSize={22}
               />
               <Bar
-                dataKey="spendingUsd"
+                dataKey="growthUsd"
                 stackId="cash"
-                fill={SPENDING_COLOR}
+                fill={GROWTH_COLOR}
+                maxBarSize={22}
+              />
+              <Bar
+                dataKey="livingUsd"
+                stackId="cash"
+                fill={LIVING_COLOR}
                 maxBarSize={22}
                 radius={[4, 4, 0, 0]}
               />

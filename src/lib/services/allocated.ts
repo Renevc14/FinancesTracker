@@ -10,18 +10,26 @@ import { listCashUseRows } from "@/lib/services/cash-uses";
 import { getSavingsSummary } from "@/lib/services/savings";
 import { formatMonthYear, localISODate } from "@/lib/utils";
 
-/** Home story: where salary cash went this period. */
+/**
+ * Home → Where cash went (macro salary story).
+ * Building = markets + lots (already on other charts).
+ * Lent = personal loans outbound.
+ * Growth = debt paydowns + education / gear / etc. (cash with intent).
+ * Living = lifestyle uses + late fees + unassigned salary remainder.
+ */
 export type AllocatedBuckets = {
   marketsUsd: number;
   lotsUsd: number;
+  /** Binance / manual debt paydowns — counted in Growth, still savings. */
   debtUsd: number;
-  /** Money lent to people (outbound personal loans). */
   lentUsd: number;
+  /** Non-debt growth uses (education, gear, …). */
+  growthUsd: number;
   /**
-   * Explicit spending + lot late fees + salary remainder
-   * (salary − building − lent − explicit), floored at 0.
+   * Lifestyle + late fees + salary remainder
+   * (salary − building − lent − growthBand), floored at 0.
    */
-  spendingUsd: number;
+  livingUsd: number;
 };
 
 export type AllocatedPeriod = {
@@ -30,24 +38,25 @@ export type AllocatedPeriod = {
   salaryUsd: number;
   buckets: AllocatedBuckets;
   usedUsd: number;
-  /** Markets + lots + debt — still wealth / on the books. */
+  /** Markets + lots only. */
   buildingUsd: number;
-  /** Alias of buildingUsd for older callers. */
+  /** @deprecated Same as buildingUsd (markets + lots). */
   onBooksUsd: number;
   lentUsd: number;
-  spendingUsd: number;
-  /** Salary left after building + lent + explicit spending (folded into spendingUsd). */
+  /** Debt paydowns + other growth uses. */
+  growthUsd: number;
+  livingUsd: number;
   remainderUsd: number;
   usedPct: number;
   buildingPct: number;
   lentPct: number;
-  spendingPct: number;
+  growthPct: number;
+  livingPct: number;
 };
 
 export type AllocatedSummary = {
   thisMonth: AllocatedPeriod;
   allTime: AllocatedPeriod;
-  /** Chronological months from portfolio start through today (same span as Saved). */
   months: AllocatedPeriod[];
 };
 
@@ -57,7 +66,8 @@ export function emptyBuckets(): AllocatedBuckets {
     lotsUsd: 0,
     debtUsd: 0,
     lentUsd: 0,
-    spendingUsd: 0,
+    growthUsd: 0,
+    livingUsd: 0,
   };
 }
 
@@ -65,41 +75,39 @@ export function cloneBuckets(buckets: AllocatedBuckets): AllocatedBuckets {
   return { ...buckets };
 }
 
-/** Explicit outflows before salary remainder is applied. */
+export function growthBandUsd(buckets: AllocatedBuckets): number {
+  return buckets.debtUsd + buckets.growthUsd;
+}
+
 export function accountedBeforeRemainder(buckets: AllocatedBuckets): number {
   return (
     buckets.marketsUsd +
     buckets.lotsUsd +
     buckets.debtUsd +
     buckets.lentUsd +
-    buckets.spendingUsd
+    buckets.growthUsd +
+    buckets.livingUsd
   );
 }
 
-/** Fold unassigned salary into spending so the month closes to 100% when under-allocated. */
+/** Fold unassigned salary into Living so under-allocated months close to 100%. */
 export function applySalaryRemainder(
   salaryUsd: number,
   raw: AllocatedBuckets,
 ): { buckets: AllocatedBuckets; remainderUsd: number } {
   const buckets = cloneBuckets(raw);
   const remainderUsd = Math.max(0, salaryUsd - accountedBeforeRemainder(buckets));
-  buckets.spendingUsd += remainderUsd;
+  buckets.livingUsd += remainderUsd;
   return { buckets, remainderUsd };
 }
 
 export function usedUsd(buckets: AllocatedBuckets): number {
-  return (
-    buckets.marketsUsd +
-    buckets.lotsUsd +
-    buckets.debtUsd +
-    buckets.lentUsd +
-    buckets.spendingUsd
-  );
+  return accountedBeforeRemainder(buckets);
 }
 
-/** Markets + lots principal + debt paid — still wealth, not consumption. */
+/** Markets + lots — portfolio building already tracked elsewhere. */
 export function buildingUsd(buckets: AllocatedBuckets): number {
-  return buckets.marketsUsd + buckets.lotsUsd + buckets.debtUsd;
+  return buckets.marketsUsd + buckets.lotsUsd;
 }
 
 /** @deprecated Prefer buildingUsd */
@@ -121,6 +129,15 @@ function add(buckets: AllocatedBuckets, key: keyof AllocatedBuckets, amount: num
   buckets[key] += amount;
 }
 
+/** Map cash_uses.category → bucket (debt stays its own for savings + Growth total). */
+export function cashUseBucket(
+  category: string,
+): "debtUsd" | "growthUsd" | "livingUsd" {
+  if (category === "debt") return "debtUsd";
+  if (category === "education" || category === "growth") return "growthUsd";
+  return "livingUsd";
+}
+
 function period(
   yearMonth: string,
   salaryUsd: number,
@@ -130,7 +147,8 @@ function period(
   const used = usedUsd(buckets);
   const building = buildingUsd(buckets);
   const lent = buckets.lentUsd;
-  const spending = buckets.spendingUsd;
+  const growth = growthBandUsd(buckets);
+  const living = buckets.livingUsd;
   return {
     yearMonth,
     label:
@@ -143,17 +161,15 @@ function period(
     buildingUsd: building,
     onBooksUsd: building,
     lentUsd: lent,
-    spendingUsd: spending,
+    growthUsd: growth,
+    livingUsd: living,
     remainderUsd,
     usedPct: usedPct(used, salaryUsd),
     buildingPct: sharePct(building, used),
     lentPct: sharePct(lent, used),
-    spendingPct: sharePct(spending, used),
+    growthPct: sharePct(growth, used),
+    livingPct: sharePct(living, used),
   };
-}
-
-function isDebtUse(category: string): boolean {
-  return category === "debt";
 }
 
 export async function getAllocatedSummary(): Promise<AllocatedSummary> {
@@ -192,13 +208,13 @@ export async function getAllocatedSummary(): Promise<AllocatedSummary> {
   }
 
   for (const pay of pays) {
-    const key = isLandPrincipalConcept(pay.concept) ? "lotsUsd" : "spendingUsd";
+    const key = isLandPrincipalConcept(pay.concept) ? "lotsUsd" : "livingUsd";
     add(all, key, pay.amountUsd);
     add(ensure(pay.date.slice(0, 7)), key, pay.amountUsd);
   }
 
   for (const use of uses) {
-    const key = isDebtUse(use.category) ? "debtUsd" : "spendingUsd";
+    const key = cashUseBucket(use.category);
     add(all, key, use.amountUsd);
     add(ensure(use.date.slice(0, 7)), key, use.amountUsd);
   }

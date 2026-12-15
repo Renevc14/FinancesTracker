@@ -24,6 +24,7 @@ import { buildAllocated } from "../src/lib/mcp/tools/allocated-map";
 import {
   applySalaryRemainder,
   emptyBuckets,
+  growthBandUsd,
   onBooksUsd,
   usedUsd,
 } from "../src/lib/services/allocated";
@@ -472,12 +473,14 @@ raw.marketsUsd = 400;
 raw.lotsUsd = 450;
 raw.debtUsd = 200;
 raw.lentUsd = 100;
-raw.spendingUsd = 246; // explicit spending before remainder
+raw.growthUsd = 190; // education
+raw.livingUsd = 56; // lifestyle before remainder
 assert.equal(usedUsd(raw), 1396);
-assert.equal(onBooksUsd(raw), 1050);
+assert.equal(onBooksUsd(raw), 850); // markets + lots only
+assert.equal(growthBandUsd(raw), 390); // debt + growth
 const { buckets, remainderUsd } = applySalaryRemainder(2300, raw);
 assert.equal(remainderUsd, 904); // 2300 - 1396
-assert.equal(buckets.spendingUsd, 1150); // 246 + 904
+assert.equal(buckets.livingUsd, 960); // 56 + 904
 assert.equal(usedUsd(buckets), 2300);
 const allocatedPeriod = {
   yearMonth: "2026-12",
@@ -485,15 +488,17 @@ const allocatedPeriod = {
   salaryUsd: 2300,
   buckets,
   usedUsd: 2300,
-  buildingUsd: 1050,
-  onBooksUsd: 1050,
+  buildingUsd: 850,
+  onBooksUsd: 850,
   lentUsd: 100,
-  spendingUsd: 1150,
+  growthUsd: 390,
+  livingUsd: 960,
   remainderUsd,
   usedPct: 100,
-  buildingPct: (1050 / 2300) * 100,
+  buildingPct: (850 / 2300) * 100,
   lentPct: (100 / 2300) * 100,
-  spendingPct: (1150 / 2300) * 100,
+  growthPct: (390 / 2300) * 100,
+  livingPct: (960 / 2300) * 100,
 };
 const allocated = buildAllocated({
   asOf: "2026-12-12T10:00:00-04:00",
@@ -514,11 +519,14 @@ assert.equal(isMissingCashUsesTable(new Error("SQLITE_ERROR: no such table: cash
 assert.equal(isMissingCashUsesTable(new Error("other")), false);
 assert.equal(allocated.this_month.buckets.debt_usd, 200);
 assert.equal(allocated.this_month.buckets.lent_usd, 100);
-assert.equal(allocated.this_month.buckets.spending_usd, 1150);
+assert.equal(allocated.this_month.buckets.growth_usd, 190);
+assert.equal(allocated.this_month.buckets.living_usd, 960);
+assert.equal(allocated.this_month.growth_usd, 390);
+assert.equal(allocated.this_month.living_usd, 960);
 assert.equal(allocated.this_month.remainder_usd, 904);
 assert.equal(allocated.this_month.used_usd, 2300);
-assert.equal(allocated.all_time.on_books_usd, 1050);
-assert.equal(allocated.all_time.building_usd, 1050);
+assert.equal(allocated.all_time.on_books_usd, 850);
+assert.equal(allocated.all_time.building_usd, 850);
 
 assert.equal(yearsToFireGoal(0, 1200, 100, 0), 1);
 const fire = buildFireProjection({

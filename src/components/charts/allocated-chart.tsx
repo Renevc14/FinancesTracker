@@ -10,9 +10,10 @@ const SEGMENTS: Array<{
 }> = [
   { key: "marketsUsd", label: "Markets", color: "#007AFF" },
   { key: "lotsUsd", label: "Lots", color: "#FF9500" },
-  { key: "debtUsd", label: "Debt", color: "#5856D6" },
   { key: "lentUsd", label: "Lent", color: "#34C759" },
-  { key: "spendingUsd", label: "Spending", color: "#8E8E93" },
+  { key: "debtUsd", label: "Debt", color: "#5856D6" },
+  { key: "growthUsd", label: "Growth", color: "#AF52DE" },
+  { key: "livingUsd", label: "Living", color: "#8E8E93" },
 ];
 
 export function AllocatedChart({
@@ -57,17 +58,17 @@ export function AllocatedChart({
 
   return (
     <div className="space-y-5">
-      <div className="grid grid-cols-3 gap-2">
+      <div className="grid grid-cols-2 gap-x-3 gap-y-3 sm:grid-cols-4">
         <div>
           <p className="text-[13px] text-[var(--muted)]">Building</p>
           <p className="money mt-0.5 text-[17px] font-semibold tracking-tight">
             {money(period.buildingUsd)}
           </p>
           <p className="mt-0.5 text-[11px] text-[var(--muted)]">
-            {period.buildingPct.toFixed(0)}% · on books
+            {period.buildingPct.toFixed(0)}% · portfolio
           </p>
         </div>
-        <div className="text-center">
+        <div>
           <p className="text-[13px] text-[var(--muted)]">Lent</p>
           <p className="money mt-0.5 text-[17px] font-semibold tracking-tight">
             {money(period.lentUsd)}
@@ -76,13 +77,22 @@ export function AllocatedChart({
             {period.lentPct.toFixed(0)}% · receivable
           </p>
         </div>
-        <div className="text-right">
-          <p className="text-[13px] text-[var(--muted)]">Spending</p>
+        <div>
+          <p className="text-[13px] text-[var(--muted)]">Growth</p>
           <p className="money mt-0.5 text-[17px] font-semibold tracking-tight">
-            {money(period.spendingUsd)}
+            {money(period.growthUsd)}
           </p>
           <p className="mt-0.5 text-[11px] text-[var(--muted)]">
-            {period.spendingPct.toFixed(0)}% · out
+            {period.growthPct.toFixed(0)}% · with intent
+          </p>
+        </div>
+        <div>
+          <p className="text-[13px] text-[var(--muted)]">Living</p>
+          <p className="money mt-0.5 text-[17px] font-semibold tracking-tight">
+            {money(period.livingUsd)}
+          </p>
+          <p className="mt-0.5 text-[11px] text-[var(--muted)]">
+            {period.livingPct.toFixed(0)}% · out
           </p>
         </div>
       </div>
@@ -126,7 +136,7 @@ export function AllocatedChart({
       </ul>
       {period.remainderUsd >= 0.005 && (
         <p className="text-[12px] leading-snug text-[var(--muted)]">
-          Spending includes {money(period.remainderUsd)} unassigned salary.
+          Living includes {money(period.remainderUsd)} unassigned salary.
         </p>
       )}
     </div>

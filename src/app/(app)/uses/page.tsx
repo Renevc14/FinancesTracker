@@ -16,8 +16,8 @@ export default async function UsesPage() {
     <div className="space-y-8">
       <div className="flex items-start justify-between gap-3">
         <p className="max-w-[18rem] text-[15px] leading-snug text-[var(--muted)]">
-          Manual cash outs and debt paydowns. Markets and lots already live on
-          their own tabs — use the label to say what the money was for.
+          Growth (debt, school, gear) vs Living. Markets and lots are Building
+          on Home — use the label for the detail.
         </p>
         <Link
           href="/uses/new"
