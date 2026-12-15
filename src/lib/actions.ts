@@ -635,6 +635,7 @@ export async function createCashUseAction(
     label: formData.get("label"),
     amount: formData.get("amount"),
     currency: formData.get("currency"),
+    fxRate: formData.get("fxRate"),
     date: formData.get("date"),
     notes: formData.get("notes") || undefined,
   });

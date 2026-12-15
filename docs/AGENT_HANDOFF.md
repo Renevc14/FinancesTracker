@@ -100,7 +100,7 @@ Client: `src/lib/exchanges/binance.ts`. Manager: `src/lib/exchanges/sync-manager
 ### Loans page
 
 - **Lent / borrowed (people):** manual `/loans/new`. Not synced.
-- **Binance crypto loans:** same Sync as Spot (`/sapi/v2/loan/flexible/ongoing/orders`, optional stable). Upsert; missing ongoing orders marked repaid. Sync also pulls `/sapi/v2/loan/flexible/repay/history` into `cash_uses` (Debt / Building). A drop in `totalDebt` still inserts a debt row when history is missing, with amount/date dedupe against history. Manual spending (university, lenses, etc.) goes through `/uses/new` or `scripts/add-cash-use.ts` — never hardcoded in source.
+- **Binance crypto loans:** same Sync as Spot (`/sapi/v2/loan/flexible/ongoing/orders`, optional stable). Upsert; missing ongoing orders marked repaid. Sync also pulls `/sapi/v2/loan/flexible/repay/history` into `cash_uses` (Debt / Building). A drop in `totalDebt` still inserts a debt row when history is missing, with amount/date dedupe against history. Manual spending (university, lenses, etc.) goes through `/uses/new` or `scripts/add-cash-use.ts` — never hardcoded in source. For BOB/EUR, set the parallel rate (Bs per USD); `amountUsd = amount / fxRate`. CLI: `--fx 12`.
 
 ## What works today
 
@@ -108,7 +108,7 @@ Client: `src/lib/exchanges/binance.ts`. Manager: `src/lib/exchanges/sync-manager
 - Transactions CRUD; Activity Earn filter (off by default)
 - Land: mark-to-market Bs/m², payment CRUD, receipts, discounts
 - Dashboard KPIs, allocation, currency toggle, cost vs value chart, savings vs salary, Where cash went (Building / Lent / Growth / Living; unassigned salary → Living; tap a month bar for movement details). Client charts take `currency`/`fx` only — never pass a `money()` callback across the RSC boundary (React #441).
-- Manual cash uses (`/uses`): Debt or Spending (+ label); Binance loan drops become debt uses on sync
+- Manual cash uses (`/uses`): Growth / Living / Debt (+ label); BOB/EUR forms take optional parallel FX; Binance loan drops become debt uses on sync
 - Bank cash in NAV; CoinGecko/Yahoo prices + live USD/EUR FX (BOB paralelo still manual)
 - Monthly snapshots (Settings → Snapshots) + daily cron
 - Settings: assets, FX, API credentials (encrypted), banks, JSON backup, salary-from-month

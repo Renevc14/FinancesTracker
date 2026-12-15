@@ -3,7 +3,9 @@
  *
  *   npx tsx --env-file=.env.local scripts/add-cash-use.ts \
  *     --date 2026-12-04 --category living --label "Contact lenses" \
- *     --amount 2200 --currency BOB --notes "Needed for vision"
+ *     --amount 2200 --currency BOB --fx 12 --notes "Needed for vision"
+ *
+ * --fx is units of currency per 1 USD (parallel Bs/USD). Omit to use latest market FX.
  */
 import { createCashUse } from "../src/lib/services/cash-uses";
 import { ensureCashUsesTable } from "../src/lib/db/ensure-cash-uses";
@@ -24,11 +26,13 @@ async function main() {
     | "USD"
     | "BOB"
     | "EUR";
+  const fxRaw = arg("fx");
+  const fxRate = fxRaw != null ? Number(fxRaw) : undefined;
   const notes = arg("notes");
 
   if (!date || !category || !label || !Number.isFinite(amount) || amount <= 0) {
     console.error(
-      "Usage: --date YYYY-MM-DD --category debt|growth|living --label TEXT --amount N [--currency USD|BOB|EUR] [--notes TEXT]",
+      "Usage: --date YYYY-MM-DD --category debt|growth|living --label TEXT --amount N [--currency USD|BOB|EUR] [--fx RATE] [--notes TEXT]",
     );
     process.exit(1);
   }
@@ -46,6 +50,10 @@ async function main() {
     console.error("currency must be USD | BOB | EUR");
     process.exit(1);
   }
+  if (fxRate != null && (!Number.isFinite(fxRate) || fxRate <= 0)) {
+    console.error("--fx must be a positive number (units of currency per 1 USD)");
+    process.exit(1);
+  }
 
   await ensureCashUsesTable();
   const row = await createCashUse({
@@ -54,6 +62,7 @@ async function main() {
     label,
     amount,
     currency,
+    fxRate,
     notes,
   });
   console.log(
@@ -65,6 +74,7 @@ async function main() {
         label: row.label,
         amount: row.amount,
         currency: row.currency,
+        fxRate: row.fxRate,
         amountUsd: row.amountUsd,
       },
       null,
