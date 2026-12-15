@@ -9,7 +9,7 @@ versioning follows [Semantic Versioning](https://semver.org/) where practical.
 
 ### Added
 
-- Where cash went: tap a month bar to expand movement details grouped by Building / Lent / Growth / Living
+- Where cash went: tap a month bar (or the month chip under the chart) to expand movement details grouped by Building / Lent / Growth / Living
 
 ### Fixed
 

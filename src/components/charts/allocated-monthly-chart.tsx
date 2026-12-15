@@ -15,13 +15,15 @@ import type {
   AllocatedMovement,
   AllocatedPeriod,
 } from "@/lib/services/allocated";
-import { formatDate, formatMoney } from "@/lib/utils";
+import { cn, formatDate, formatMoney } from "@/lib/utils";
 
 const WINDOW = 6;
 const BUILDING_COLOR = "#007AFF";
 const LENT_COLOR = "#34C759";
 const GROWTH_COLOR = "#AF52DE";
 const LIVING_COLOR = "#8E8E93";
+
+type MonthRow = AllocatedPeriod & { tick: string };
 
 const BAND_META: Array<{
   band: AllocatedBand;
@@ -42,7 +44,7 @@ function ChartTooltip({
 }: {
   active?: boolean;
   payload?: Array<{
-    payload?: AllocatedPeriod & { tick: string };
+    payload?: MonthRow;
   }>;
   currency: string;
   fx: number;
@@ -52,7 +54,7 @@ function ChartTooltip({
   if (!row) return null;
   const money = (usd: number) => formatMoney(usd * fx, currency);
   return (
-    <div className="rounded-[10px] bg-[var(--surface)] px-3 py-2 shadow-[0_8px_24px_rgba(0,0,0,0.12)] ring-1 ring-[var(--separator)]">
+    <div className="pointer-events-none rounded-[10px] bg-[var(--surface)] px-3 py-2 shadow-[0_8px_24px_rgba(0,0,0,0.12)] ring-1 ring-[var(--separator)]">
       <p className="text-[11px] font-medium text-[var(--muted)]">{row.label}</p>
       <p className="money mt-0.5 text-[13px]">
         {money(row.usedUsd)} of {money(row.salaryUsd)}
@@ -61,7 +63,6 @@ function ChartTooltip({
         Building {money(row.buildingUsd)} · Lent {money(row.lentUsd)} · Growth{" "}
         {money(row.growthUsd)} · Living {money(row.livingUsd)}
       </p>
-      <p className="mt-0.5 text-[11px] text-[var(--accent)]">Tap for details</p>
     </div>
   );
 }
@@ -185,6 +186,22 @@ export function AllocatedMonthlyChart({
     [months, selectedKey],
   );
 
+  const selectMonth = (yearMonth: string) => {
+    setSelectedKey((cur) => (cur === yearMonth ? null : yearMonth));
+  };
+
+  const selectFromBar = (
+    data: { payload?: MonthRow; originalDataIndex?: number },
+    index: number,
+  ) => {
+    const fromPayload = data?.payload?.yearMonth;
+    const fromIndex =
+      slice[data?.originalDataIndex ?? index]?.yearMonth ?? undefined;
+    const yearMonth = fromPayload ?? fromIndex;
+    if (!yearMonth) return;
+    selectMonth(yearMonth);
+  };
+
   if (months.length === 0) return null;
 
   const rangeLabel =
@@ -244,19 +261,6 @@ export function AllocatedMonthlyChart({
             <BarChart
               data={slice}
               margin={{ top: 4, right: 0, left: 0, bottom: 0 }}
-              onClick={(state) => {
-                const index =
-                  typeof state?.activeTooltipIndex === "number"
-                    ? state.activeTooltipIndex
-                    : typeof state?.activeIndex === "number"
-                      ? state.activeIndex
-                      : -1;
-                const payload = index >= 0 ? slice[index] : undefined;
-                if (!payload?.yearMonth) return;
-                setSelectedKey((cur) =>
-                  cur === payload.yearMonth ? null : payload.yearMonth,
-                );
-              }}
             >
               <XAxis
                 dataKey="tick"
@@ -273,7 +277,7 @@ export function AllocatedMonthlyChart({
                     payload={
                       props.payload as unknown as
                         | Array<{
-                            payload?: AllocatedPeriod & { tick: string };
+                            payload?: MonthRow;
                           }>
                         | undefined
                     }
@@ -288,6 +292,7 @@ export function AllocatedMonthlyChart({
                 fill={BUILDING_COLOR}
                 maxBarSize={22}
                 cursor="pointer"
+                onClick={selectFromBar}
               />
               <Bar
                 dataKey="lentUsd"
@@ -295,6 +300,7 @@ export function AllocatedMonthlyChart({
                 fill={LENT_COLOR}
                 maxBarSize={22}
                 cursor="pointer"
+                onClick={selectFromBar}
               />
               <Bar
                 dataKey="growthUsd"
@@ -302,6 +308,7 @@ export function AllocatedMonthlyChart({
                 fill={GROWTH_COLOR}
                 maxBarSize={22}
                 cursor="pointer"
+                onClick={selectFromBar}
               />
               <Bar
                 dataKey="livingUsd"
@@ -310,10 +317,33 @@ export function AllocatedMonthlyChart({
                 maxBarSize={22}
                 radius={[4, 4, 0, 0]}
                 cursor="pointer"
+                onClick={selectFromBar}
               />
             </BarChart>
           </ResponsiveContainer>
         </ClientOnlyChart>
+      </div>
+
+      {/* Reliable hit targets — Recharts chart-level click is flaky on touch. */}
+      <div className="grid grid-cols-6 gap-1">
+        {slice.map((row) => {
+          const active = selectedKey === row.yearMonth;
+          return (
+            <button
+              key={row.yearMonth}
+              type="button"
+              onClick={() => selectMonth(row.yearMonth)}
+              className={cn(
+                "ios-pressable min-h-9 rounded-[8px] px-1 text-[12px] font-medium",
+                active
+                  ? "bg-[var(--accent)] text-[var(--accent-fg)]"
+                  : "bg-[var(--surface-2)] text-[var(--ink-soft)]",
+              )}
+            >
+              {row.tick}
+            </button>
+          );
+        })}
       </div>
 
       {selected && (
