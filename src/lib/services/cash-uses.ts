@@ -78,10 +78,25 @@ export async function createCashUse(input: {
   label: string;
   amount: number;
   currency: "USD" | "BOB" | "EUR";
+  /** Override: units of currency per 1 USD (e.g. parallel Bs/USD). */
+  fxRate?: number;
   notes?: string;
 }): Promise<CashUse> {
   await ensureCashUsesTable();
-  const { amountUsd, fxRate } = await fiatAmountToUsd(input.amount, input.currency);
+  let amountUsd: number;
+  let fxRate: number;
+  if (input.currency === "USD") {
+    amountUsd = input.amount;
+    fxRate = 1;
+  } else if (input.fxRate != null && input.fxRate > 0) {
+    fxRate = input.fxRate;
+    amountUsd = input.amount / fxRate;
+  } else {
+    ({ amountUsd, fxRate } = await fiatAmountToUsd(
+      input.amount,
+      input.currency,
+    ));
+  }
   const [row] = await db
     .insert(cashUses)
     .values({

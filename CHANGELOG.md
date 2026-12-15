@@ -9,6 +9,7 @@ versioning follows [Semantic Versioning](https://semver.org/) where practical.
 
 ### Added
 
+- Cash uses (`/uses/new`): optional parallel FX (Bs/USD or EUR/USD) when recording a purchase so salary dollars match the rate you actually paid
 - Where cash went: tap a month bar (or the month chip under the chart) to expand movement details grouped by Building / Lent / Growth / Living
 
 ### Fixed

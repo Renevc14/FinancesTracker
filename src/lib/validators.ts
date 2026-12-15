@@ -106,6 +106,11 @@ export const cashUseFormSchema = z.object({
   label: z.string().min(1).max(80),
   amount: z.coerce.number().positive(),
   currency: z.enum(["USD", "BOB", "EUR"]),
+  /** Units of currency per 1 USD (Bs/USD or EUR/USD). Optional — defaults from market FX. */
+  fxRate: z.preprocess(
+    (v) => (v === "" || v === null || v === undefined ? undefined : v),
+    z.coerce.number().positive().optional(),
+  ),
   date: z.string().min(1),
   notes: z.string().optional(),
 });

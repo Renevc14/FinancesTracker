@@ -40,6 +40,9 @@ export default async function UsesPage() {
               <p className="text-[13px] text-[var(--muted)]">
                 {formatDate(row.date)} · {cashUseCategoryLabel(row.category)}
                 {row.source === "binance_loan" ? " · Binance" : ""}
+                {row.currency !== "USD"
+                  ? ` · ${row.currency === "BOB" ? "Bs" : row.currency} ${row.amount.toLocaleString("en-US")} @ ${row.fxRate}`
+                  : ""}
               </p>
             </div>
             <div className="flex shrink-0 flex-col items-end gap-1">

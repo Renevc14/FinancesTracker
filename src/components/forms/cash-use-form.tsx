@@ -5,13 +5,31 @@ import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Input, Label, Select, Textarea } from "@/components/ui/input";
 import { createCashUseAction } from "@/lib/actions";
-import { localISODate } from "@/lib/utils";
+import { formatMoney, localISODate } from "@/lib/utils";
 
-export function CashUseForm() {
+export function CashUseForm({
+  defaultBobPerUsd = 12.3,
+  defaultEurPerUsd = 0.92,
+}: {
+  defaultBobPerUsd?: number;
+  defaultEurPerUsd?: number;
+}) {
   const router = useRouter();
   const [pending, start] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [date, setDate] = useState(localISODate);
+  const [currency, setCurrency] = useState<"USD" | "BOB" | "EUR">("BOB");
+  const [amount, setAmount] = useState("");
+  const [fx, setFx] = useState(String(defaultBobPerUsd));
+
+  const amountN = Number(amount) || 0;
+  const fxN = Number(fx) || 0;
+  const amountUsd =
+    currency === "USD"
+      ? amountN
+      : fxN > 0
+        ? amountN / fxN
+        : 0;
 
   return (
     <form
@@ -32,9 +50,9 @@ export function CashUseForm() {
     >
       <div className="space-y-2">
         <Label htmlFor="category">Kind</Label>
-        <Select id="category" name="category" defaultValue="living">
-          <option value="living">Living</option>
+        <Select id="category" name="category" defaultValue="growth">
           <option value="growth">Growth</option>
+          <option value="living">Living</option>
           <option value="debt">Debt</option>
         </Select>
       </div>
@@ -45,7 +63,7 @@ export function CashUseForm() {
           id="label"
           name="label"
           required
-          placeholder="University, Binance, …"
+          placeholder="Laptop, university, …"
           maxLength={80}
         />
       </div>
@@ -62,16 +80,61 @@ export function CashUseForm() {
             required
             inputMode="decimal"
             placeholder="0"
+            value={amount}
+            onChange={(e) => setAmount(e.target.value)}
           />
         </div>
         <div className="space-y-2">
           <Label htmlFor="currency">Currency</Label>
-          <Select id="currency" name="currency" defaultValue="USD">
-            <option value="USD">USD</option>
+          <Select
+            id="currency"
+            name="currency"
+            value={currency}
+            onChange={(e) => {
+              const next = e.target.value as "USD" | "BOB" | "EUR";
+              setCurrency(next);
+              if (next === "BOB") setFx(String(defaultBobPerUsd));
+              else if (next === "EUR") setFx(String(defaultEurPerUsd));
+              else setFx("1");
+            }}
+          >
             <option value="BOB">BOB</option>
+            <option value="USD">USD</option>
             <option value="EUR">EUR</option>
           </Select>
         </div>
+      </div>
+
+      {currency !== "USD" ? (
+        <div className="space-y-2">
+          <Label htmlFor="fxRate">
+            {currency === "BOB" ? "Bs / USD" : "EUR / USD"}
+          </Label>
+          <Input
+            id="fxRate"
+            name="fxRate"
+            type="number"
+            step="any"
+            min="0"
+            required
+            inputMode="decimal"
+            value={fx}
+            onChange={(e) => setFx(e.target.value)}
+          />
+          <p className="text-[13px] text-[var(--muted)]">
+            Parallel rate you actually paid with. Example: Bs 12 means Bs 12 =
+            $1 of salary.
+          </p>
+        </div>
+      ) : (
+        <input type="hidden" name="fxRate" value="1" />
+      )}
+
+      <div className="rounded-[var(--radius)] bg-[var(--surface-2)] px-3 py-2 text-[15px]">
+        Salary dollars:{" "}
+        <span className="money font-semibold">
+          {formatMoney(amountUsd, "USD")}
+        </span>
       </div>
 
       <div className="space-y-2">
