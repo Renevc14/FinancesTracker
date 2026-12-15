@@ -7,6 +7,10 @@ versioning follows [Semantic Versioning](https://semver.org/) where practical.
 
 ## [Unreleased]
 
+### Added
+
+- Where cash went: tap a month bar to expand movement details grouped by Building / Lent / Growth / Living
+
 ### Fixed
 
 - Home React #441: Allocated donut was passed a Server→Client `money()` callback (not serializable). Charts take `currency`/`fx` instead; 6-month Building/Spending bars restored.

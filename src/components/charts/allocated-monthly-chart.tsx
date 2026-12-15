@@ -10,14 +10,29 @@ import {
   YAxis,
 } from "recharts";
 import { ClientOnlyChart } from "@/components/charts/client-only-chart";
-import type { AllocatedPeriod } from "@/lib/services/allocated";
-import { formatMoney } from "@/lib/utils";
+import type {
+  AllocatedBand,
+  AllocatedMovement,
+  AllocatedPeriod,
+} from "@/lib/services/allocated";
+import { formatDate, formatMoney } from "@/lib/utils";
 
 const WINDOW = 6;
 const BUILDING_COLOR = "#007AFF";
 const LENT_COLOR = "#34C759";
 const GROWTH_COLOR = "#AF52DE";
 const LIVING_COLOR = "#8E8E93";
+
+const BAND_META: Array<{
+  band: AllocatedBand;
+  label: string;
+  color: string;
+}> = [
+  { band: "building", label: "Building", color: BUILDING_COLOR },
+  { band: "lent", label: "Lent", color: LENT_COLOR },
+  { band: "growth", label: "Growth", color: GROWTH_COLOR },
+  { band: "living", label: "Living", color: LIVING_COLOR },
+];
 
 function ChartTooltip({
   active,
@@ -46,13 +61,98 @@ function ChartTooltip({
         Building {money(row.buildingUsd)} · Lent {money(row.lentUsd)} · Growth{" "}
         {money(row.growthUsd)} · Living {money(row.livingUsd)}
       </p>
-      <p className="mt-0.5 text-[11px] text-[var(--muted)]">
-        Markets {money(row.buckets.marketsUsd)} · Lots{" "}
-        {money(row.buckets.lotsUsd)} · Debt {money(row.buckets.debtUsd)}
-        {row.remainderUsd >= 0.005
-          ? ` · Unassigned ${money(row.remainderUsd)}`
-          : ""}
-      </p>
+      <p className="mt-0.5 text-[11px] text-[var(--accent)]">Tap for details</p>
+    </div>
+  );
+}
+
+function MonthDetailPanel({
+  period,
+  currency,
+  fx,
+  onClose,
+}: {
+  period: AllocatedPeriod;
+  currency: string;
+  fx: number;
+  onClose: () => void;
+}) {
+  const money = (usd: number) => formatMoney(usd * fx, currency);
+  const byBand = useMemo(() => {
+    const map = new Map<AllocatedBand, AllocatedMovement[]>();
+    for (const band of BAND_META) map.set(band.band, []);
+    for (const move of period.movements) {
+      map.get(move.band)?.push(move);
+    }
+    return map;
+  }, [period.movements]);
+
+  return (
+    <div className="space-y-3 rounded-[12px] bg-[var(--surface-2)] p-3 ring-1 ring-[var(--separator)]">
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <p className="text-[15px] font-semibold text-[var(--ink)]">
+            {period.label}
+          </p>
+          <p className="money mt-0.5 text-[13px] text-[var(--muted)]">
+            {money(period.usedUsd)} of {money(period.salaryUsd)}
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={onClose}
+          className="ios-pressable inline-flex h-8 items-center px-2 text-[15px] text-[var(--accent)]"
+        >
+          Close
+        </button>
+      </div>
+
+      {BAND_META.map((meta) => {
+        const rows = byBand.get(meta.band) ?? [];
+        if (rows.length === 0) return null;
+        const total = rows.reduce((s, r) => s + r.amountUsd, 0);
+        return (
+          <div key={meta.band} className="space-y-1.5">
+            <div className="flex items-baseline justify-between gap-2">
+              <p className="flex items-center gap-2 text-[13px] font-medium text-[var(--ink-soft)]">
+                <span
+                  className="inline-block size-2 rounded-full"
+                  style={{ background: meta.color }}
+                />
+                {meta.label}
+              </p>
+              <p className="money text-[13px] font-semibold">{money(total)}</p>
+            </div>
+            <ul className="space-y-1">
+              {rows.map((row) => (
+                <li
+                  key={row.id}
+                  className="flex items-baseline justify-between gap-3 text-[13px]"
+                >
+                  <div className="min-w-0">
+                    <p className="truncate text-[var(--ink)]">{row.label}</p>
+                    <p className="text-[11px] text-[var(--muted)]">
+                      {formatDate(row.date)}
+                      {row.kind === "remainder" ? " · remainder" : ""}
+                      {row.kind === "late_fee" ? " · late fee" : ""}
+                      {row.kind === "debt" ? " · debt" : ""}
+                    </p>
+                  </div>
+                  <p className="money shrink-0 font-medium">
+                    {money(row.amountUsd)}
+                  </p>
+                </li>
+              ))}
+            </ul>
+          </div>
+        );
+      })}
+
+      {period.movements.length === 0 && (
+        <p className="py-2 text-center text-[13px] text-[var(--muted)]">
+          No movements this month
+        </p>
+      )}
     </div>
   );
 }
@@ -68,6 +168,7 @@ export function AllocatedMonthlyChart({
 }) {
   const maxStart = Math.max(0, months.length - WINDOW);
   const [start, setStart] = useState(maxStart);
+  const [selectedKey, setSelectedKey] = useState<string | null>(null);
 
   const windowStart = Math.min(Math.max(0, start), maxStart);
   const slice = useMemo(
@@ -77,6 +178,11 @@ export function AllocatedMonthlyChart({
         tick: m.label.slice(0, 3),
       })),
     [months, windowStart],
+  );
+
+  const selected = useMemo(
+    () => months.find((m) => m.yearMonth === selectedKey) ?? null,
+    [months, selectedKey],
   );
 
   if (months.length === 0) return null;
@@ -121,34 +227,15 @@ export function AllocatedMonthlyChart({
       </div>
 
       <div className="flex flex-wrap items-center gap-3 text-[12px] text-[var(--muted)]">
-        <span className="inline-flex items-center gap-1.5">
-          <span
-            className="size-2 rounded-full"
-            style={{ background: BUILDING_COLOR }}
-          />
-          Building
-        </span>
-        <span className="inline-flex items-center gap-1.5">
-          <span
-            className="size-2 rounded-full"
-            style={{ background: LENT_COLOR }}
-          />
-          Lent
-        </span>
-        <span className="inline-flex items-center gap-1.5">
-          <span
-            className="size-2 rounded-full"
-            style={{ background: GROWTH_COLOR }}
-          />
-          Growth
-        </span>
-        <span className="inline-flex items-center gap-1.5">
-          <span
-            className="size-2 rounded-full"
-            style={{ background: LIVING_COLOR }}
-          />
-          Living
-        </span>
+        {BAND_META.map((meta) => (
+          <span key={meta.band} className="inline-flex items-center gap-1.5">
+            <span
+              className="size-2 rounded-full"
+              style={{ background: meta.color }}
+            />
+            {meta.label}
+          </span>
+        ))}
       </div>
 
       <div className="-mx-1 h-[148px]">
@@ -157,6 +244,19 @@ export function AllocatedMonthlyChart({
             <BarChart
               data={slice}
               margin={{ top: 4, right: 0, left: 0, bottom: 0 }}
+              onClick={(state) => {
+                const index =
+                  typeof state?.activeTooltipIndex === "number"
+                    ? state.activeTooltipIndex
+                    : typeof state?.activeIndex === "number"
+                      ? state.activeIndex
+                      : -1;
+                const payload = index >= 0 ? slice[index] : undefined;
+                if (!payload?.yearMonth) return;
+                setSelectedKey((cur) =>
+                  cur === payload.yearMonth ? null : payload.yearMonth,
+                );
+              }}
             >
               <XAxis
                 dataKey="tick"
@@ -187,18 +287,21 @@ export function AllocatedMonthlyChart({
                 stackId="cash"
                 fill={BUILDING_COLOR}
                 maxBarSize={22}
+                cursor="pointer"
               />
               <Bar
                 dataKey="lentUsd"
                 stackId="cash"
                 fill={LENT_COLOR}
                 maxBarSize={22}
+                cursor="pointer"
               />
               <Bar
                 dataKey="growthUsd"
                 stackId="cash"
                 fill={GROWTH_COLOR}
                 maxBarSize={22}
+                cursor="pointer"
               />
               <Bar
                 dataKey="livingUsd"
@@ -206,11 +309,21 @@ export function AllocatedMonthlyChart({
                 fill={LIVING_COLOR}
                 maxBarSize={22}
                 radius={[4, 4, 0, 0]}
+                cursor="pointer"
               />
             </BarChart>
           </ResponsiveContainer>
         </ClientOnlyChart>
       </div>
+
+      {selected && (
+        <MonthDetailPanel
+          period={selected}
+          currency={currency}
+          fx={fx}
+          onClose={() => setSelectedKey(null)}
+        />
+      )}
     </div>
   );
 }

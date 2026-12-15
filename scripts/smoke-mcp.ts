@@ -499,6 +499,16 @@ const allocatedPeriod = {
   lentPct: (100 / 2300) * 100,
   growthPct: (390 / 2300) * 100,
   livingPct: (960 / 2300) * 100,
+  movements: [
+    {
+      id: "tx:1",
+      date: "2026-12-01",
+      band: "building" as const,
+      kind: "markets" as const,
+      label: "BTC",
+      amountUsd: 400,
+    },
+  ],
 };
 const allocated = buildAllocated({
   asOf: "2026-12-12T10:00:00-04:00",
