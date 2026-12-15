@@ -21,14 +21,21 @@ export async function listPersonalLoans(status?: PersonalLoanStatus) {
   return rows;
 }
 
-async function amountToUsd(amount: number, currency: string): Promise<{
+async function amountToUsd(
+  amount: number,
+  currency: string,
+  fxOverride?: number,
+): Promise<{
   amountUsd: number;
   fxRate: number;
 }> {
   const cur = currency.toUpperCase();
   if (cur === "USD") return { amountUsd: amount, fxRate: 1 };
+  if (fxOverride != null && fxOverride > 0) {
+    return { amountUsd: amount / fxOverride, fxRate: fxOverride };
+  }
   if (cur === "BOB") {
-    const bobPerUsd = (await getLatestFxRate("USD", "BOB")) ?? 12.3;
+    const bobPerUsd = (await getLatestFxRate("USD", "BOB")) ?? 12;
     return { amountUsd: amount / bobPerUsd, fxRate: bobPerUsd };
   }
   if (cur === "EUR") {
@@ -42,11 +49,17 @@ export async function createPersonalLoan(input: {
   counterparty: string;
   amount: number;
   currency: "USD" | "BOB" | "EUR";
+  /** Override: units of currency per 1 USD (e.g. parallel Bs/USD). */
+  fxRate?: number;
   date: string;
   notes?: string;
   direction?: "lent" | "borrowed";
 }): Promise<PersonalLoan> {
-  const { amountUsd, fxRate } = await amountToUsd(input.amount, input.currency);
+  const { amountUsd, fxRate } = await amountToUsd(
+    input.amount,
+    input.currency,
+    input.fxRate,
+  );
   const [row] = await db
     .insert(personalLoans)
     .values({

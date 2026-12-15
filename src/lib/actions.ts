@@ -600,6 +600,7 @@ export async function createPersonalLoanAction(
     counterparty: formData.get("counterparty"),
     amount: formData.get("amount"),
     currency: formData.get("currency"),
+    fxRate: formData.get("fxRate"),
     date: formData.get("date"),
     notes: formData.get("notes") || undefined,
   });

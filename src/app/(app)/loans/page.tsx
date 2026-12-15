@@ -187,6 +187,9 @@ function PersonalLoanDrawRow({
           </p>
           <p className="text-[13px] text-[var(--muted)]">
             {formatDate(loan.date)}
+            {loan.currency !== "USD"
+              ? ` · ${loan.currency === "BOB" ? "Bs" : loan.currency} @ ${loan.fxRate}`
+              : ""}
           </p>
         </div>
         <p className="money shrink-0 text-[15px] font-semibold">
