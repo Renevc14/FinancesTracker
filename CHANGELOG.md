@@ -13,8 +13,9 @@ versioning follows [Semantic Versioning](https://semver.org/) where practical.
 
 ### Changed
 
-- Home “Where cash went”: Building vs Spending donut (markets / lots / debt / spending). Education, other, and lot late fees fold into Spending; labels stay on `/uses`
-- Where cash went: stacked Building/Spending bars for a 6-month window with ‹ › to browse earlier months
+- Where cash went: **Lent** (personal loans outbound) is its own band; unassigned salary folds into **Spending** so months close to 100% when under-allocated. Saved vs salary unchanged.
+- Home “Where cash went”: Building / Lent / Spending donut; education, other, and lot late fees fold into Spending; labels stay on `/uses`
+- Where cash went: stacked Building/Lent/Spending bars for a 6-month window with ‹ › to browse earlier months
 
 ### Added
 

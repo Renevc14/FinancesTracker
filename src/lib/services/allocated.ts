@@ -1,8 +1,9 @@
-import { isNull } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 import { db } from "@/lib/db";
 import {
   isLandPrincipalConcept,
   landPayments,
+  personalLoans,
   transactions,
 } from "@/lib/db/schema";
 import { listCashUseRows } from "@/lib/services/cash-uses";
@@ -14,7 +15,12 @@ export type AllocatedBuckets = {
   marketsUsd: number;
   lotsUsd: number;
   debtUsd: number;
-  /** Purpose spending + lot late fees (cash that left). */
+  /** Money lent to people (outbound personal loans). */
+  lentUsd: number;
+  /**
+   * Explicit spending + lot late fees + salary remainder
+   * (salary − building − lent − explicit), floored at 0.
+   */
   spendingUsd: number;
 };
 
@@ -28,9 +34,13 @@ export type AllocatedPeriod = {
   buildingUsd: number;
   /** Alias of buildingUsd for older callers. */
   onBooksUsd: number;
+  lentUsd: number;
   spendingUsd: number;
+  /** Salary left after building + lent + explicit spending (folded into spendingUsd). */
+  remainderUsd: number;
   usedPct: number;
   buildingPct: number;
+  lentPct: number;
   spendingPct: number;
 };
 
@@ -46,8 +56,35 @@ export function emptyBuckets(): AllocatedBuckets {
     marketsUsd: 0,
     lotsUsd: 0,
     debtUsd: 0,
+    lentUsd: 0,
     spendingUsd: 0,
   };
+}
+
+export function cloneBuckets(buckets: AllocatedBuckets): AllocatedBuckets {
+  return { ...buckets };
+}
+
+/** Explicit outflows before salary remainder is applied. */
+export function accountedBeforeRemainder(buckets: AllocatedBuckets): number {
+  return (
+    buckets.marketsUsd +
+    buckets.lotsUsd +
+    buckets.debtUsd +
+    buckets.lentUsd +
+    buckets.spendingUsd
+  );
+}
+
+/** Fold unassigned salary into spending so the month closes to 100% when under-allocated. */
+export function applySalaryRemainder(
+  salaryUsd: number,
+  raw: AllocatedBuckets,
+): { buckets: AllocatedBuckets; remainderUsd: number } {
+  const buckets = cloneBuckets(raw);
+  const remainderUsd = Math.max(0, salaryUsd - accountedBeforeRemainder(buckets));
+  buckets.spendingUsd += remainderUsd;
+  return { buckets, remainderUsd };
 }
 
 export function usedUsd(buckets: AllocatedBuckets): number {
@@ -55,6 +92,7 @@ export function usedUsd(buckets: AllocatedBuckets): number {
     buckets.marketsUsd +
     buckets.lotsUsd +
     buckets.debtUsd +
+    buckets.lentUsd +
     buckets.spendingUsd
   );
 }
@@ -86,10 +124,12 @@ function add(buckets: AllocatedBuckets, key: keyof AllocatedBuckets, amount: num
 function period(
   yearMonth: string,
   salaryUsd: number,
-  buckets: AllocatedBuckets,
+  raw: AllocatedBuckets,
 ): AllocatedPeriod {
+  const { buckets, remainderUsd } = applySalaryRemainder(salaryUsd, raw);
   const used = usedUsd(buckets);
   const building = buildingUsd(buckets);
+  const lent = buckets.lentUsd;
   const spending = buckets.spendingUsd;
   return {
     yearMonth,
@@ -102,9 +142,12 @@ function period(
     usedUsd: used,
     buildingUsd: building,
     onBooksUsd: building,
+    lentUsd: lent,
     spendingUsd: spending,
+    remainderUsd,
     usedPct: usedPct(used, salaryUsd),
     buildingPct: sharePct(building, used),
+    lentPct: sharePct(lent, used),
     spendingPct: sharePct(spending, used),
   };
 }
@@ -114,11 +157,20 @@ function isDebtUse(category: string): boolean {
 }
 
 export async function getAllocatedSummary(): Promise<AllocatedSummary> {
-  const [savings, txs, pays, uses] = await Promise.all([
+  const [savings, txs, pays, uses, loans] = await Promise.all([
     getSavingsSummary(),
     db.select().from(transactions).where(isNull(transactions.deletedAt)),
     db.select().from(landPayments).where(isNull(landPayments.deletedAt)),
     listCashUseRows(),
+    db
+      .select()
+      .from(personalLoans)
+      .where(
+        and(
+          isNull(personalLoans.deletedAt),
+          eq(personalLoans.direction, "lent"),
+        ),
+      ),
   ]);
 
   const byMonth = new Map<string, AllocatedBuckets>();
@@ -149,6 +201,11 @@ export async function getAllocatedSummary(): Promise<AllocatedSummary> {
     const key = isDebtUse(use.category) ? "debtUsd" : "spendingUsd";
     add(all, key, use.amountUsd);
     add(ensure(use.date.slice(0, 7)), key, use.amountUsd);
+  }
+
+  for (const loan of loans) {
+    add(all, "lentUsd", loan.amountUsd);
+    add(ensure(loan.date.slice(0, 7)), "lentUsd", loan.amountUsd);
   }
 
   const months = savings.months.map((m) =>

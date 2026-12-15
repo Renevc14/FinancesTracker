@@ -52,8 +52,8 @@ Single-user wealth tracker. One authenticated owner. No multi-tenancy, billing, 
 - **FX rates** — currency conversion history
 - **Price snapshots** — asset prices at a point in time
 - **Monthly snapshots** — frozen portfolio valuation (UI under Ajustes → Fotos)
-- **Personal loans** — money lent to others; off-balance (never in NAV, allocation, history, or savings ratio)
-- **Cash uses** — debt paydowns (Building) and spending (cash out). Markets and lots stay in their own tables. Debt uses count toward the savings rate; spending does not. Legacy `education` / `other` rows read as spending.
+- **Personal loans** — money lent to others; off-balance (never in NAV, allocation, history, or savings ratio). Outbound `lent` rows appear in Home → Where cash went as **Lent**.
+- **Cash uses** — debt paydowns (Building) and spending (cash out). Markets and lots stay in their own tables. Debt uses count toward the savings rate; spending does not. Legacy `education` / `other` rows read as spending. Where cash went also folds unassigned salary into Spending (computed, not stored).
 - **User config** — preferences including current `monthlySalaryUsd`
 - **Income months** — invoice or frozen salary rows; default salary applies from a chosen month
 - **Exchange credentials** — AES-256-GCM with `AUTH_SECRET`
