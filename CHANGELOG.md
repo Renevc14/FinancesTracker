@@ -9,6 +9,7 @@ versioning follows [Semantic Versioning](https://semver.org/) where practical.
 
 ### Added
 
+- Personal loan draws: optional parallel FX (Bs/USD) when lending in BOB/EUR so salary dollars match the rate of that draw
 - Loans: personal draws grouped by person (Padre, Hermana, …) with “Add draw”; still one DB row per transfer
 - Where cash went: loan draws (Binance Flexible Loan borrow history + personal borrowed) count as available cash for that month; unused remainder still folds into Living
 - Cash uses (`/uses/new`): optional parallel FX (Bs/USD or EUR/USD) when recording a purchase so salary dollars match the rate you actually paid
