@@ -86,6 +86,50 @@ export async function deletePersonalLoan(id: string) {
     .where(eq(personalLoans.id, id));
 }
 
+export type PersonalLoanPersonGroup = {
+  counterparty: string;
+  loans: PersonalLoan[];
+  totalUsd: number;
+};
+
+/** Group draws by person for the Loans UI. One DB row per draw stays the source of truth. */
+export function groupPersonalLoansByCounterparty(
+  loans: PersonalLoan[],
+): PersonalLoanPersonGroup[] {
+  const map = new Map<string, PersonalLoanPersonGroup>();
+  for (const loan of loans) {
+    const key = loan.counterparty.trim() || "Unknown";
+    let group = map.get(key);
+    if (!group) {
+      group = { counterparty: key, loans: [], totalUsd: 0 };
+      map.set(key, group);
+    }
+    group.loans.push(loan);
+    group.totalUsd += loan.amountUsd;
+  }
+  for (const group of map.values()) {
+    group.loans.sort((a, b) => b.date.localeCompare(a.date) || b.amountUsd - a.amountUsd);
+  }
+  return [...map.values()].sort(
+    (a, b) => b.totalUsd - a.totalUsd || a.counterparty.localeCompare(b.counterparty),
+  );
+}
+
+/** Distinct counterparties for form suggestions (newest draws first). */
+export async function listPersonalLoanCounterparties(): Promise<string[]> {
+  const people = await listPersonalLoans();
+  const seen = new Set<string>();
+  const out: string[] = [];
+  const sorted = [...people].sort((a, b) => b.date.localeCompare(a.date));
+  for (const row of sorted) {
+    const name = row.counterparty.trim();
+    if (!name || seen.has(name)) continue;
+    seen.add(name);
+    out.push(name);
+  }
+  return out;
+}
+
 export async function getLoansOverview() {
   const dash = await getPortfolioDashboard();
   const people = await listPersonalLoans();
@@ -102,9 +146,12 @@ export async function getLoansOverview() {
     owedCrypto: dash.loans,
     owedCryptoUsd: dash.debtUsd,
     lent: openLent,
+    lentGroups: groupPersonalLoansByCounterparty(openLent),
     lentUsd: openLent.reduce((s, p) => s + p.amountUsd, 0),
     lentRepaid: repaidLent,
+    lentRepaidGroups: groupPersonalLoansByCounterparty(repaidLent),
     borrowedPersonal: openBorrowed,
+    borrowedPersonalGroups: groupPersonalLoansByCounterparty(openBorrowed),
     borrowedPersonalUsd: openBorrowed.reduce((s, p) => s + p.amountUsd, 0),
   };
 }
