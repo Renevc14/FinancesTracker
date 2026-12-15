@@ -7,11 +7,18 @@ import { Input, Label, Select, Textarea } from "@/components/ui/input";
 import { createPersonalLoanAction } from "@/lib/actions";
 import { localISODate } from "@/lib/utils";
 
-export function PersonalLoanForm() {
+export function PersonalLoanForm({
+  counterparties = [],
+  defaultCounterparty = "",
+}: {
+  counterparties?: string[];
+  defaultCounterparty?: string;
+}) {
   const router = useRouter();
   const [pending, start] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [date, setDate] = useState(localISODate);
+  const [counterparty, setCounterparty] = useState(defaultCounterparty);
 
   return (
     <form
@@ -35,10 +42,23 @@ export function PersonalLoanForm() {
         <Input
           id="counterparty"
           name="counterparty"
+          list="loan-counterparties"
           required
           placeholder="Name"
           maxLength={80}
+          value={counterparty}
+          onChange={(e) => setCounterparty(e.target.value)}
         />
+        {counterparties.length > 0 && (
+          <datalist id="loan-counterparties">
+            {counterparties.map((name) => (
+              <option key={name} value={name} />
+            ))}
+          </datalist>
+        )}
+        <p className="text-[13px] text-[var(--muted)]">
+          Use the same name for each person so draws stay grouped.
+        </p>
       </div>
 
       <div className="grid grid-cols-2 gap-3">
@@ -79,7 +99,7 @@ export function PersonalLoanForm() {
 
       <div className="space-y-2">
         <Label htmlFor="notes">Notes</Label>
-        <Textarea id="notes" name="notes" />
+        <Textarea id="notes" name="notes" placeholder="Optional — e.g. phone, rent" />
       </div>
 
       {error && <p className="text-[15px] text-[var(--danger)]">{error}</p>}

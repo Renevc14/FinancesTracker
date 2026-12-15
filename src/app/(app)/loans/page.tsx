@@ -1,6 +1,9 @@
 import Link from "next/link";
 import { PersonalLoanActions } from "@/components/forms/personal-loan-actions";
-import { getLoansOverview } from "@/lib/services/personal-loans";
+import {
+  getLoansOverview,
+  type PersonalLoanPersonGroup,
+} from "@/lib/services/personal-loans";
 import { convertFromUsd } from "@/lib/services/portfolio";
 import { formatDate, formatMoney, formatQuantity } from "@/lib/utils";
 import type { PersonalLoan } from "@/lib/db/schema";
@@ -14,10 +17,13 @@ export default async function LoansPage() {
 
   return (
     <div className="space-y-8">
-      <div className="flex justify-end">
+      <div className="flex items-start justify-between gap-3">
+        <p className="max-w-[18rem] text-[15px] leading-snug text-[var(--muted)]">
+          People you lend to, grouped by name. Each line is one draw.
+        </p>
         <Link
           href="/loans/new"
-          className="ios-pressable inline-flex h-8 items-center rounded-full bg-[var(--accent)] px-4 text-[15px] font-semibold text-[var(--accent-fg)]"
+          className="ios-pressable inline-flex h-8 shrink-0 items-center rounded-full bg-[var(--accent)] px-4 text-[15px] font-semibold text-[var(--accent-fg)]"
         >
           New
         </Link>
@@ -30,16 +36,24 @@ export default async function LoansPage() {
             <p className="money text-[15px] font-semibold">{money(data.lentUsd)}</p>
           )}
         </div>
-        <ul className="ios-group">
-          {data.lent.length === 0 && (
+        {data.lentGroups.length === 0 ? (
+          <ul className="ios-group">
             <li className="px-4 py-6 text-center text-[15px] text-[var(--muted)]">
               None
             </li>
-          )}
-          {data.lent.map((loan) => (
-            <PersonalLoanRow key={loan.id} loan={loan} money={money} />
-          ))}
-        </ul>
+          </ul>
+        ) : (
+          <div className="space-y-3">
+            {data.lentGroups.map((group) => (
+              <PersonLoanGroup
+                key={group.counterparty}
+                group={group}
+                money={money}
+                showAdd
+              />
+            ))}
+          </div>
+        )}
       </section>
 
       <section className="space-y-3">
@@ -52,11 +66,12 @@ export default async function LoansPage() {
           )}
         </div>
         <ul className="ios-group">
-          {data.owedCrypto.length === 0 && data.borrowedPersonal.length === 0 && (
-            <li className="px-4 py-6 text-center text-[15px] text-[var(--muted)]">
-              None
-            </li>
-          )}
+          {data.owedCrypto.length === 0 &&
+            data.borrowedPersonalGroups.length === 0 && (
+              <li className="px-4 py-6 text-center text-[15px] text-[var(--muted)]">
+                None
+              </li>
+            )}
           {data.owedCrypto.map((loan) => (
             <li
               key={`${loan.loanCoin}-${loan.collateralCoin}`}
@@ -79,27 +94,81 @@ export default async function LoansPage() {
               </p>
             </li>
           ))}
-          {data.borrowedPersonal.map((loan) => (
-            <PersonalLoanRow key={loan.id} loan={loan} money={money} />
-          ))}
         </ul>
+        {data.borrowedPersonalGroups.length > 0 && (
+          <div className="space-y-3">
+            {data.borrowedPersonalGroups.map((group) => (
+              <PersonLoanGroup
+                key={group.counterparty}
+                group={group}
+                money={money}
+              />
+            ))}
+          </div>
+        )}
       </section>
 
-      {data.lentRepaid.length > 0 && (
+      {data.lentRepaidGroups.length > 0 && (
         <section className="space-y-3">
           <h2 className="ios-title px-0.5">Repaid</h2>
-          <ul className="ios-group opacity-70">
-            {data.lentRepaid.map((loan) => (
-              <PersonalLoanRow key={loan.id} loan={loan} money={money} />
+          <div className="space-y-3 opacity-70">
+            {data.lentRepaidGroups.map((group) => (
+              <PersonLoanGroup
+                key={group.counterparty}
+                group={group}
+                money={money}
+              />
             ))}
-          </ul>
+          </div>
         </section>
       )}
     </div>
   );
 }
 
-function PersonalLoanRow({
+function PersonLoanGroup({
+  group,
+  money,
+  showAdd = false,
+}: {
+  group: PersonalLoanPersonGroup;
+  money: (usd: number) => string;
+  showAdd?: boolean;
+}) {
+  const drawCount = group.loans.length;
+  return (
+    <div className="ios-group overflow-hidden">
+      <div className="flex items-start justify-between gap-3 border-b border-[var(--separator)] px-4 py-3">
+        <div className="min-w-0">
+          <p className="ios-headline">{group.counterparty}</p>
+          <p className="text-[13px] text-[var(--muted)]">
+            {drawCount} {drawCount === 1 ? "draw" : "draws"}
+          </p>
+        </div>
+        <div className="flex shrink-0 flex-col items-end gap-1">
+          <p className="money text-[17px] font-semibold">
+            {money(group.totalUsd)}
+          </p>
+          {showAdd && (
+            <Link
+              href={`/loans/new?to=${encodeURIComponent(group.counterparty)}`}
+              className="ios-pressable text-[13px] font-medium text-[var(--accent)]"
+            >
+              Add draw
+            </Link>
+          )}
+        </div>
+      </div>
+      <ul>
+        {group.loans.map((loan) => (
+          <PersonalLoanDrawRow key={loan.id} loan={loan} money={money} />
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+function PersonalLoanDrawRow({
   loan,
   money,
 }: {
@@ -110,12 +179,17 @@ function PersonalLoanRow({
     <li className="space-y-1 border-b border-[var(--separator)] px-4 py-3 last:border-b-0">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="ios-headline">{loan.counterparty}</p>
+          <p className="text-[15px] text-[var(--ink)]">
+            {formatMoney(loan.amount, loan.currency)}
+            {loan.notes ? (
+              <span className="text-[var(--muted)]"> · {loan.notes}</span>
+            ) : null}
+          </p>
           <p className="text-[13px] text-[var(--muted)]">
-            {formatMoney(loan.amount, loan.currency)} · {formatDate(loan.date)}
+            {formatDate(loan.date)}
           </p>
         </div>
-        <p className="money shrink-0 text-[17px] font-semibold">
+        <p className="money shrink-0 text-[15px] font-semibold">
           {money(loan.amountUsd)}
         </p>
       </div>

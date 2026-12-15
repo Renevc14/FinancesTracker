@@ -99,7 +99,7 @@ Client: `src/lib/exchanges/binance.ts`. Manager: `src/lib/exchanges/sync-manager
 
 ### Loans page
 
-- **Lent / borrowed (people):** manual `/loans/new`. Not synced.
+- **Lent / borrowed (people):** manual `/loans/new` (one row per draw). UI groups by counterparty; use the same name so Padre/Hermana stay together. Not synced.
 - **Binance crypto loans:** same Sync as Spot (`/sapi/v2/loan/flexible/ongoing/orders`, optional stable). Upsert; missing ongoing orders marked repaid. Sync pulls `/sapi/v2/loan/flexible/repay/history` → `cash_uses` debt (Growth) and `/sapi/v2/loan/flexible/borrow/history` → `cash_uses` `loan_in` (available cash that month). A drop in `totalDebt` still inserts a debt row when repay history is missing. Manual spending goes through `/uses/new` or `scripts/add-cash-use.ts`. For BOB/EUR, set parallel rate (Bs per USD); CLI: `--fx 12`.
 
 ## What works today

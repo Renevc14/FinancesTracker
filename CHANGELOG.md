@@ -9,6 +9,7 @@ versioning follows [Semantic Versioning](https://semver.org/) where practical.
 
 ### Added
 
+- Loans: personal draws grouped by person (Padre, Hermana, …) with “Add draw”; still one DB row per transfer
 - Where cash went: loan draws (Binance Flexible Loan borrow history + personal borrowed) count as available cash for that month; unused remainder still folds into Living
 - Cash uses (`/uses/new`): optional parallel FX (Bs/USD or EUR/USD) when recording a purchase so salary dollars match the rate you actually paid
 - Where cash went: tap a month bar (or the month chip under the chart) to expand movement details grouped by Building / Lent / Growth / Living
