@@ -45,6 +45,16 @@ export type LoanRepayment = {
   repayStatus: string;
 };
 
+export type LoanBorrow = {
+  /** Stable id for cash_uses.source_ref */
+  externalRef: string;
+  loanCoin: string;
+  borrowAmount: number;
+  collateralCoin: string;
+  borrowTimeMs: number;
+  status: string;
+};
+
 export type WalletBreakdown = {
   asset: string;
   spot: number;
@@ -58,6 +68,7 @@ export type CustodySnapshot = {
   wallets: WalletBreakdown[];
   loans: LoanPosition[];
   repayments: LoanRepayment[];
+  borrows: LoanBorrow[];
   rewards: RewardEvent[];
   warnings: string[];
 };

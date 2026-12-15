@@ -49,6 +49,7 @@ export const CASH_USE_CATEGORY_LABELS: Record<CashUseCategory, string> = {
   debt: "Growth",
   growth: "Growth",
   living: "Living",
+  loan_in: "Loan draw",
   spending: "Living",
   education: "Growth",
   other: "Living",

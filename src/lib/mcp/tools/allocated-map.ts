@@ -2,11 +2,11 @@ import { z } from "zod";
 import { roundMoney } from "@/lib/mcp/money";
 import type { AllocatedSummary } from "@/lib/services/allocated";
 
-export const ALLOCATED_DESCRIPTION = `Returns where salary cash went: building (markets, lots), lent (personal loans), growth (debt paydowns, education, gear), living (lifestyle + unassigned salary remainder). Same as Home → Where cash went.
+export const ALLOCATED_DESCRIPTION = `Returns where available cash went: building (markets, lots), lent (personal loans out), growth (debt paydowns, education, gear), living (lifestyle + unassigned remainder). Same as Home → Where cash went.
 
-Unassigned salary = max(0, salary − building − lent − growth − explicit living); folded into living_usd (not a DB row). Saved vs salary is unchanged and still counts debt paydowns as invested.
+Available = salary + loan proceeds (Binance Flexible Loan draws + personal borrowed). Unassigned = max(0, available − building − lent − growth − explicit living); folded into living_usd (not a DB row). Saved vs salary is unchanged and still counts debt paydowns as invested.
 
-Use for: "where did my salary go", allocated, building vs growth vs living.
+Use for: "where did my salary go", allocated, building vs growth vs living, loan draws as income.
 Do not use for: current NAV mix (get_allocation), savings rate (get_savings), activity feed.`;
 
 export const allocatedInputSchema = z.object({});
@@ -23,6 +23,8 @@ export type AllocatedBucketsMcp = {
 export type AllocatedPeriodMcp = {
   year_month: string;
   salary_usd: number;
+  loan_proceeds_usd: number;
+  available_usd: number;
   used_usd: number;
   building_usd: number;
   on_books_usd: number;
@@ -60,6 +62,8 @@ function mapPeriod(row: AllocatedSummary["thisMonth"]): AllocatedPeriodMcp {
   return {
     year_month: row.yearMonth,
     salary_usd: roundMoney(row.salaryUsd),
+    loan_proceeds_usd: roundMoney(row.loanProceedsUsd),
+    available_usd: roundMoney(row.availableUsd),
     used_usd: roundMoney(row.usedUsd),
     building_usd: roundMoney(row.buildingUsd),
     on_books_usd: roundMoney(row.onBooksUsd),

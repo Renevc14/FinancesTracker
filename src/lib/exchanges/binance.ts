@@ -4,6 +4,7 @@ import type {
   ConnectionTest,
   CustodySnapshot,
   ExchangeClient,
+  LoanBorrow,
   LoanPosition,
   LoanRepayment,
   RewardEvent,
@@ -163,6 +164,11 @@ export class BinanceClient implements ExchangeClient {
       () => this.getLoanRepayments(portfolioStartMs(), warnings),
       warnings,
     );
+    const borrows = await this.safeCall(
+      "Loan borrows",
+      () => this.getLoanBorrows(portfolioStartMs(), warnings),
+      warnings,
+    );
     const rewards = await this.safeCall(
       "Earn rewards",
       () => this.getEarnRewards(portfolioStartMs(), warnings),
@@ -182,6 +188,7 @@ export class BinanceClient implements ExchangeClient {
       wallets,
       loans: loans ?? [],
       repayments: repayments ?? [],
+      borrows: borrows ?? [],
       rewards: rewards ?? [],
       warnings,
     };
@@ -255,6 +262,27 @@ export class BinanceClient implements ExchangeClient {
       { pageParam: "current", sizeParam: "limit" },
     );
     return dedupeRepayments(out);
+  }
+
+  private async getLoanBorrows(
+    sinceMs: number,
+    warnings: string[],
+  ): Promise<LoanBorrow[]> {
+    const out: LoanBorrow[] = [];
+    const path = "/sapi/v2/loan/flexible/borrow/history";
+    await this.paginateSigned(
+      path,
+      {},
+      sinceMs,
+      180,
+      (row) => {
+        const parsed = parseLoanBorrow(row);
+        if (parsed) out.push(parsed);
+      },
+      warnings,
+      { pageParam: "current", sizeParam: "limit" },
+    );
+    return dedupeBorrows(out);
   }
 
   private async getEarnRewards(
@@ -504,9 +532,46 @@ export function parseLoanRepayment(
   };
 }
 
+export function parseLoanBorrow(
+  row: Record<string, unknown>,
+): LoanBorrow | null {
+  const loanCoin = String(row.loanCoin ?? "").toUpperCase();
+  const borrowAmount = num(row.initialLoanAmount ?? row.loanAmount);
+  const borrowTimeMs = Number(row.borrowTime);
+  const status = String(row.status ?? "").toUpperCase();
+  if (
+    !loanCoin ||
+    borrowAmount <= 0 ||
+    !Number.isFinite(borrowTimeMs) ||
+    borrowTimeMs <= 0
+  ) {
+    return null;
+  }
+  if (status && status !== "SUCCESS") return null;
+  return {
+    externalRef: `binance-borrow:${loanCoin}:${borrowTimeMs}`,
+    loanCoin,
+    borrowAmount,
+    collateralCoin: String(row.collateralCoin ?? "").toUpperCase(),
+    borrowTimeMs,
+    status: status || "SUCCESS",
+  };
+}
+
 function dedupeRepayments(rows: LoanRepayment[]): LoanRepayment[] {
   const seen = new Set<string>();
   const out: LoanRepayment[] = [];
+  for (const row of rows) {
+    if (seen.has(row.externalRef)) continue;
+    seen.add(row.externalRef);
+    out.push(row);
+  }
+  return out;
+}
+
+function dedupeBorrows(rows: LoanBorrow[]): LoanBorrow[] {
+  const seen = new Set<string>();
+  const out: LoanBorrow[] = [];
   for (const row of rows) {
     if (seen.has(row.externalRef)) continue;
     seen.add(row.externalRef);

@@ -186,6 +186,40 @@ export async function recordBinanceLoanRepayment(input: {
   return true;
 }
 
+/**
+ * Record one Binance Flexible Loan borrow (cash in). Idempotent.
+ * Stored as cash_uses.category=loan_in — income for Where cash went, not an outflow.
+ */
+export async function recordBinanceLoanBorrow(input: {
+  externalRef: string;
+  loanCoin: string;
+  borrowAmount: number;
+  date: string;
+  notes?: string;
+}): Promise<boolean> {
+  await ensureCashUsesTable();
+  if (input.borrowAmount <= 1e-8) return false;
+  if (await cashUseSourceExists(input.externalRef)) return false;
+  const { amountUsd, fxRate } = await coinAmountToUsd(
+    input.loanCoin,
+    input.borrowAmount,
+  );
+  const coin = input.loanCoin.toUpperCase();
+  await db.insert(cashUses).values({
+    date: input.date,
+    category: "loan_in",
+    label: `Binance ${coin} loan draw`,
+    amount: input.borrowAmount,
+    currency: coin,
+    amountUsd,
+    fxRate,
+    source: "binance_loan_borrow",
+    sourceRef: input.externalRef,
+    notes: input.notes?.trim() || `Borrowed ${input.borrowAmount} ${coin}`,
+  });
+  return true;
+}
+
 async function cashUseSourceExists(sourceRef: string): Promise<boolean> {
   const [existing] = await db
     .select({ id: cashUses.id })

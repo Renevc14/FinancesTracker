@@ -227,7 +227,7 @@ function AllocatedCard({
           <p className="money text-[15px] font-semibold">
             {money(thisMonth.usedUsd)}
             <span className="ml-1 font-normal text-[var(--muted)]">
-              of {money(thisMonth.salaryUsd)}
+              of {money(thisMonth.availableUsd)}
             </span>
           </p>
         </div>
@@ -236,9 +236,10 @@ function AllocatedCard({
         <AllocatedChart period={thisMonth} currency={currency} fx={fx} />
         <AllocatedMonthlyChart months={months} currency={currency} fx={fx} />
         <p className="text-[13px] leading-snug text-[var(--muted)]">
-          Building is portfolio (markets, lots). Growth is debt, school, gear —
-          not gone. Lent is receivable. Unassigned salary folds into Living.
-          Saved vs salary still counts debt paydowns.
+          Available = salary + loan draws (Binance / borrowed). Building is
+          portfolio. Growth is debt, school, gear — not gone. Lent is
+          receivable. Unassigned cash folds into Living. Saved vs salary still
+          counts debt paydowns.
         </p>
         <div className="border-t border-[var(--separator)] pt-3">
           <div className="flex items-baseline justify-between gap-3">

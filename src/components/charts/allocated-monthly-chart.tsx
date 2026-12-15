@@ -57,7 +57,7 @@ function ChartTooltip({
     <div className="pointer-events-none rounded-[10px] bg-[var(--surface)] px-3 py-2 shadow-[0_8px_24px_rgba(0,0,0,0.12)] ring-1 ring-[var(--separator)]">
       <p className="text-[11px] font-medium text-[var(--muted)]">{row.label}</p>
       <p className="money mt-0.5 text-[13px]">
-        {money(row.usedUsd)} of {money(row.salaryUsd)}
+        {money(row.usedUsd)} of {money(row.availableUsd)}
       </p>
       <p className="mt-1 text-[12px] text-[var(--muted)]">
         Building {money(row.buildingUsd)} · Lent {money(row.lentUsd)} · Growth{" "}
@@ -96,8 +96,16 @@ function MonthDetailPanel({
             {period.label}
           </p>
           <p className="money mt-0.5 text-[13px] text-[var(--muted)]">
-            {money(period.usedUsd)} of {money(period.salaryUsd)}
+            {money(period.usedUsd)} of {money(period.availableUsd)}
           </p>
+          {(period.loanProceedsUsd > 0.005 || period.inflows.length > 0) && (
+            <p className="mt-0.5 text-[12px] text-[var(--muted)]">
+              Available = salary {money(period.salaryUsd)}
+              {period.loanProceedsUsd > 0.005
+                ? ` + loans ${money(period.loanProceedsUsd)}`
+                : ""}
+            </p>
+          )}
         </div>
         <button
           type="button"
@@ -107,6 +115,37 @@ function MonthDetailPanel({
           Close
         </button>
       </div>
+
+      {period.inflows.length > 0 && (
+        <div className="space-y-1.5">
+          <div className="flex items-baseline justify-between gap-2">
+            <p className="text-[13px] font-medium text-[var(--ink-soft)]">
+              Loan draws
+            </p>
+            <p className="money text-[13px] text-[var(--muted)]">
+              {money(
+                period.inflows.reduce((s, r) => s + r.amountUsd, 0),
+              )}
+            </p>
+          </div>
+          <ul className="space-y-1">
+            {period.inflows.map((row) => (
+              <li
+                key={row.id}
+                className="flex items-baseline justify-between gap-3 text-[13px]"
+              >
+                <span className="min-w-0 truncate text-[var(--ink)]">
+                  {row.label}
+                  <span className="ml-1 text-[var(--muted)]">
+                    · {formatDate(row.date)}
+                  </span>
+                </span>
+                <span className="money shrink-0">{money(row.amountUsd)}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
 
       {BAND_META.map((meta) => {
         const rows = byBand.get(meta.band) ?? [];
