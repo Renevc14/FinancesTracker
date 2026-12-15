@@ -7,12 +7,12 @@ const SEGMENTS: Array<{
   key: keyof AllocatedBuckets;
   label: string;
   color: string;
-  group: "building" | "spending";
 }> = [
-  { key: "marketsUsd", label: "Markets", color: "#007AFF", group: "building" },
-  { key: "lotsUsd", label: "Lots", color: "#FF9500", group: "building" },
-  { key: "debtUsd", label: "Debt", color: "#5856D6", group: "building" },
-  { key: "spendingUsd", label: "Spending", color: "#8E8E93", group: "spending" },
+  { key: "marketsUsd", label: "Markets", color: "#007AFF" },
+  { key: "lotsUsd", label: "Lots", color: "#FF9500" },
+  { key: "debtUsd", label: "Debt", color: "#5856D6" },
+  { key: "lentUsd", label: "Lent", color: "#34C759" },
+  { key: "spendingUsd", label: "Spending", color: "#8E8E93" },
 ];
 
 export function AllocatedChart({
@@ -57,23 +57,32 @@ export function AllocatedChart({
 
   return (
     <div className="space-y-5">
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-3 gap-2">
         <div>
           <p className="text-[13px] text-[var(--muted)]">Building</p>
-          <p className="money mt-0.5 text-[20px] font-semibold tracking-tight">
+          <p className="money mt-0.5 text-[17px] font-semibold tracking-tight">
             {money(period.buildingUsd)}
           </p>
-          <p className="mt-0.5 text-[12px] text-[var(--muted)]">
-            {period.buildingPct.toFixed(0)}% of allocated · still yours
+          <p className="mt-0.5 text-[11px] text-[var(--muted)]">
+            {period.buildingPct.toFixed(0)}% · on books
+          </p>
+        </div>
+        <div className="text-center">
+          <p className="text-[13px] text-[var(--muted)]">Lent</p>
+          <p className="money mt-0.5 text-[17px] font-semibold tracking-tight">
+            {money(period.lentUsd)}
+          </p>
+          <p className="mt-0.5 text-[11px] text-[var(--muted)]">
+            {period.lentPct.toFixed(0)}% · receivable
           </p>
         </div>
         <div className="text-right">
           <p className="text-[13px] text-[var(--muted)]">Spending</p>
-          <p className="money mt-0.5 text-[20px] font-semibold tracking-tight">
+          <p className="money mt-0.5 text-[17px] font-semibold tracking-tight">
             {money(period.spendingUsd)}
           </p>
-          <p className="mt-0.5 text-[12px] text-[var(--muted)]">
-            {period.spendingPct.toFixed(0)}% of allocated · out
+          <p className="mt-0.5 text-[11px] text-[var(--muted)]">
+            {period.spendingPct.toFixed(0)}% · out
           </p>
         </div>
       </div>
@@ -85,10 +94,10 @@ export function AllocatedChart({
       >
         <div className="absolute inset-[28px] flex flex-col items-center justify-center rounded-full bg-[var(--surface)]">
           <p className="text-[11px] uppercase tracking-wide text-[var(--muted)]">
-            Used
+            Of salary
           </p>
           <p className="money text-[13px] font-semibold leading-tight">
-            {money(period.usedUsd)}
+            {period.usedPct.toFixed(0)}%
           </p>
         </div>
       </div>
@@ -115,6 +124,11 @@ export function AllocatedChart({
           );
         })}
       </ul>
+      {period.remainderUsd >= 0.005 && (
+        <p className="text-[12px] leading-snug text-[var(--muted)]">
+          Spending includes {money(period.remainderUsd)} unassigned salary.
+        </p>
+      )}
     </div>
   );
 }

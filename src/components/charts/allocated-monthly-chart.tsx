@@ -15,6 +15,7 @@ import { formatMoney } from "@/lib/utils";
 
 const WINDOW = 6;
 const BUILDING_COLOR = "#007AFF";
+const LENT_COLOR = "#34C759";
 const SPENDING_COLOR = "#8E8E93";
 
 function ChartTooltip({
@@ -41,11 +42,15 @@ function ChartTooltip({
         {money(row.usedUsd)} of {money(row.salaryUsd)}
       </p>
       <p className="mt-1 text-[12px] text-[var(--muted)]">
-        Building {money(row.buildingUsd)} · Spending {money(row.spendingUsd)}
+        Building {money(row.buildingUsd)} · Lent {money(row.lentUsd)} · Spending{" "}
+        {money(row.spendingUsd)}
       </p>
       <p className="mt-0.5 text-[11px] text-[var(--muted)]">
         Markets {money(row.buckets.marketsUsd)} · Lots{" "}
         {money(row.buckets.lotsUsd)} · Debt {money(row.buckets.debtUsd)}
+        {row.remainderUsd >= 0.005
+          ? ` · Unassigned ${money(row.remainderUsd)}`
+          : ""}
       </p>
     </div>
   );
@@ -114,13 +119,20 @@ export function AllocatedMonthlyChart({
         </div>
       </div>
 
-      <div className="flex items-center gap-3 text-[12px] text-[var(--muted)]">
+      <div className="flex flex-wrap items-center gap-3 text-[12px] text-[var(--muted)]">
         <span className="inline-flex items-center gap-1.5">
           <span
             className="size-2 rounded-full"
             style={{ background: BUILDING_COLOR }}
           />
           Building
+        </span>
+        <span className="inline-flex items-center gap-1.5">
+          <span
+            className="size-2 rounded-full"
+            style={{ background: LENT_COLOR }}
+          />
+          Lent
         </span>
         <span className="inline-flex items-center gap-1.5">
           <span
@@ -167,7 +179,12 @@ export function AllocatedMonthlyChart({
                 stackId="cash"
                 fill={BUILDING_COLOR}
                 maxBarSize={22}
-                radius={[0, 0, 0, 0]}
+              />
+              <Bar
+                dataKey="lentUsd"
+                stackId="cash"
+                fill={LENT_COLOR}
+                maxBarSize={22}
               />
               <Bar
                 dataKey="spendingUsd"

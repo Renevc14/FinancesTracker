@@ -22,6 +22,7 @@ import { buildLoans } from "../src/lib/mcp/tools/loans-map";
 import { buildSavingsRate } from "../src/lib/mcp/tools/savings-map";
 import { buildAllocated } from "../src/lib/mcp/tools/allocated-map";
 import {
+  applySalaryRemainder,
   emptyBuckets,
   onBooksUsd,
   usedUsd,
@@ -466,25 +467,33 @@ const withoutLots = buildSavingsRate({
 assert.equal(withoutLots.current_month.invested_usd, 200);
 assert.equal(withoutLots.window.months.length, 1);
 
-const buckets = emptyBuckets();
-buckets.marketsUsd = 400;
-buckets.lotsUsd = 450;
-buckets.debtUsd = 200;
-buckets.spendingUsd = 246; // education + late fees folded into spending
-assert.equal(usedUsd(buckets), 1296);
-assert.equal(onBooksUsd(buckets), 1050);
+const raw = emptyBuckets();
+raw.marketsUsd = 400;
+raw.lotsUsd = 450;
+raw.debtUsd = 200;
+raw.lentUsd = 100;
+raw.spendingUsd = 246; // explicit spending before remainder
+assert.equal(usedUsd(raw), 1396);
+assert.equal(onBooksUsd(raw), 1050);
+const { buckets, remainderUsd } = applySalaryRemainder(2300, raw);
+assert.equal(remainderUsd, 904); // 2300 - 1396
+assert.equal(buckets.spendingUsd, 1150); // 246 + 904
+assert.equal(usedUsd(buckets), 2300);
 const allocatedPeriod = {
   yearMonth: "2026-12",
   label: "December 2026",
   salaryUsd: 2300,
   buckets,
-  usedUsd: 1296,
+  usedUsd: 2300,
   buildingUsd: 1050,
   onBooksUsd: 1050,
-  spendingUsd: 246,
-  usedPct: (1296 / 2300) * 100,
-  buildingPct: (1050 / 1296) * 100,
-  spendingPct: (246 / 1296) * 100,
+  lentUsd: 100,
+  spendingUsd: 1150,
+  remainderUsd,
+  usedPct: 100,
+  buildingPct: (1050 / 2300) * 100,
+  lentPct: (100 / 2300) * 100,
+  spendingPct: (1150 / 2300) * 100,
 };
 const allocated = buildAllocated({
   asOf: "2026-12-12T10:00:00-04:00",
@@ -495,7 +504,8 @@ const allocated = buildAllocated({
       yearMonth: "all",
       label: "All time",
       salaryUsd: 20000,
-      usedPct: (1296 / 20000) * 100,
+      usedPct: (2300 / 20000) * 100,
+      remainderUsd: 0,
     },
     months: [allocatedPeriod],
   },
@@ -503,8 +513,10 @@ const allocated = buildAllocated({
 assert.equal(isMissingCashUsesTable(new Error("SQLITE_ERROR: no such table: cash_uses")), true);
 assert.equal(isMissingCashUsesTable(new Error("other")), false);
 assert.equal(allocated.this_month.buckets.debt_usd, 200);
-assert.equal(allocated.this_month.buckets.spending_usd, 246);
-assert.equal(allocated.this_month.used_usd, 1296);
+assert.equal(allocated.this_month.buckets.lent_usd, 100);
+assert.equal(allocated.this_month.buckets.spending_usd, 1150);
+assert.equal(allocated.this_month.remainder_usd, 904);
+assert.equal(allocated.this_month.used_usd, 2300);
 assert.equal(allocated.all_time.on_books_usd, 1050);
 assert.equal(allocated.all_time.building_usd, 1050);
 
